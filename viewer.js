@@ -16,6 +16,14 @@ function artwork(parts,back,female,isArm){
  const shapes=parts.filter(p=>p.slug!=='hands'&&arms.has(p.slug)===isArm).map(({slug,path})=>({
   slug,paths:Object.values(path).flat().map(d=>new Path2D(d))
  }))
+ if(female&&!back&&!isArm){
+  // Share the smooth chest boundary between the artwork and hit map.
+  const chest=shapes.find(s=>s.slug==='chest')
+  const half=new Path2D('M310 332 Q309 322 294 322 C247 318 218 349 215 393 C212 421 254 441 299 431 Q310 428 310 414 Z')
+  const other=new Path2D()
+  other.addPath(half,new DOMMatrix([-1,0,0,1,630,0]))
+  chest.paths=[half,other]
+ }
  function paint(keys){
   ctx.resetTransform()
   ctx.clearRect(0,0,W,H)
@@ -138,12 +146,45 @@ const maleProfile=[
 ]
 const femaleProfile=[
  [216,42,42,0],[288,61,67,0],[345,91,71,0],[394,106,62,0],
- [437,91,55,0],[510,80,46,0],[555,81,44,0],[608,81,65,0],
- [682,75,101,0],[725,69,94,0],[770,73,68,0],[840,78,51,0],
+ [437,91,55,0],[510,80,46,0],[555,81,44,0],[608,81,67,0],
+ [682,75,107,0],[725,69,99,0],[770,73,69,0],[840,78,51,0],
  [920,70,39,0],[972,59,31,0],[1011,53,37,0],[1088,32,58,0],
  [1160,23,51,0],[1240,18,34,0],[1310,25,30,0],[1355,55,34,4],
  [1402,103,34,17],[1450,117,28,21]
 ]
+
+// A continuous jaw and scalp avoid the discontinuities in the two hair
+// silhouettes. Keep the face unmarked like the original muscle diagram.
+function addHead(root,center){
+ const skin=new T.MeshLambertMaterial({color:0xd9dcd8})
+ const hair=new T.MeshLambertMaterial({color:0xa8afa9,side:T.DoubleSide})
+ function surface(material,shape,key=null){
+  const geo=new T.SphereGeometry(1,64,48)
+  const points=geo.attributes.position
+  for(let i=0;i<points.count;i++){
+   const [x,y,z]=shape(points.getX(i),points.getY(i),points.getZ(i))
+   points.setXYZ(i,x,center-y,z)
+  }
+  geo.computeVertexNormals()
+  const mesh=new T.Mesh(geo,material)
+  mesh.pick=()=>key
+  root.add(mesh)
+ }
+ surface(skin,(x,y,z)=>{
+  const jaw=T.MathUtils.smoothstep(-y,.16,1)
+  return [x*(65-13*jaw),144-90*y,10+z*(80-13*jaw)+jaw*35]
+ })
+ for(const sign of [-1,1])surface(skin,(x,y,z)=>[sign*62+x*8,159-17*y,3+z*12])
+ surface(hair,(x,y,z)=>{
+  const angle=Math.atan2(x,z)
+  const phi=Math.acos(T.MathUtils.clamp(y,-1,1))*(1.69-.67*Math.cos(angle))/Math.PI
+  return [71*Math.sin(phi)*Math.sin(angle),140-96*Math.cos(phi),6+87*Math.sin(phi)*Math.cos(angle)]
+ })
+ surface(hair,(x,y,z)=>[x*37,66-y*35,-57+z*35])
+ const neck=new T.MeshLambertMaterial({color:0xc7cac6})
+ surface(neck,(x,y,z)=>[x*36,225-y*72,2+z*41],'neck')
+ root.maps.push({mark(keys){neck.color.setHex(keys.includes('neck')?0xff5b32:0xc7cac6)}})
+}
 
 // Sweep rounded cross sections between the two silhouettes. The texture on
 // each half follows its own drawing, even when the two poses differ slightly.
@@ -152,6 +193,7 @@ async function figure(female){
  root.maps=[]
  const center=female?718:723,scale=female?.00130:.00148
  root.scale.setScalar(scale)
+ if(female)addHead(root,center)
  for(const isArm of [false,true]){
   const maps=art.map((parts,i)=>artwork(parts,i,female,isArm))
   root.maps.push(...maps)
@@ -160,6 +202,7 @@ async function figure(female){
   for(const [start,end,half] of pieces){
    const rings=[]
    for(let y=start;y<end;y++){
+    if(female&&!isArm&&y<238)continue
     const spans=maps.map(({rows})=>{
      const [l,r]=rows[y]
      return half<0?(l&&r?[l[0],r[1]]:null):rows[y][half]
@@ -171,13 +214,23 @@ async function figure(female){
    }
    if(!rings.length)continue
    if(isArm&&half===1)await hands(root,female,center,rings.at(-1).y)
-   const slices=28
+   const slices=female&&half<0?56:28
    maps.forEach((map,back)=>{
     const pos=[],uv=[],idx=[]
     rings.forEach(({y,spans},i)=>{
      const near=rings.slice(Math.max(0,i-11),i+12)
      const avg=k=>near.reduce((a,r)=>a+r[k],0)/near.length
-     const left=avg('left'),right=avg('right'),radius=(right-left)/2
+     let left=avg('left'),right=avg('right')
+     if(female&&!isArm&&half<0){
+      const shoulder=T.MathUtils.smoothstep(y,246,305)
+      const chestBlend=T.MathUtils.smoothstep(y,301,338)*(1-T.MathUtils.smoothstep(y,407,466))
+      const smoothChest=93+5*Math.cos((y-383)/45)
+      const width=T.MathUtils.lerp(34,T.MathUtils.lerp((right-left)/2,smoothChest,chestBlend),shoulder)
+      const fullness=8*Math.exp(-(((y-391)/53)**2))
+      left=W/2-width-fullness
+      right=W/2+width+fullness
+     }
+     const radius=(right-left)/2
      // Filter discontinuities between adjacent muscle paths.
      const span=near.map(r=>r.spans[back]).filter(Boolean)
      const edge=(k,fallback)=>span.length?span.reduce((s,r)=>s+r[k],0)/span.length:fallback
@@ -205,6 +258,12 @@ async function figure(female){
       const t=Math.PI*j/slices,u=(1-Math.cos(t))/2
       const x=arm?W/2+(half?1:-1)*outline.offset+outline.front*(2*u-1):left+radius*2*u
       let thickness=Math.sin(t)*depth
+      if(female&&!isArm&&half<0&&!back){
+       // Add volume on either side of the sternum, preserving the back.
+       const height=(y-388)/54
+       const lateral=(Math.abs(x-W/2)-48)/43
+       thickness+=33*Math.sin(t)*Math.exp(-height*height-lateral*lateral)
+      }
       if(!isArm&&half>=0&&blend<1){
        const pelvis=depth*Math.sqrt(Math.max(0,1-((x-W/2)/Math.max(1,Math.abs(half?right-W/2:left-W/2)))**2))
        thickness=T.MathUtils.lerp(pelvis,thickness,blend)
@@ -228,7 +287,7 @@ async function figure(female){
     geo.setIndex(idx);geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
     geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals()
     const mesh=new T.Mesh(geo,map.material)
-    mesh.pick=map.pick;root.add(mesh)
+    mesh.pick=uv=>female&&!isArm&&uv.y>1-265/H?'neck':map.pick(uv);root.add(mesh)
    })
   }
  }
@@ -275,11 +334,14 @@ window.makeViewer=async function(v){
   model.rotation.y+=x*4
   draw()
  }
- function pick(x,y){
+ function regionAt(x,y){
   const ray=new T.Raycaster()
   model.updateMatrixWorld(true);cam.updateMatrixWorld(true);ray.setFromCamera({x,y},cam)
   const hit=ray.intersectObjects(model.children,false)[0];if(!hit)return
-  const key=hit.object.pick(hit.uv)
+  return hit.object.pick(hit.uv)
+ }
+ function pick(x,y){
+  const key=regionAt(x,y)
   if(anatomy[key])selectPart(key)
  }
  function mark(keys){
@@ -288,5 +350,5 @@ window.makeViewer=async function(v){
   draw()
  }
  reset(false);resize()
- return {reset,rotate,scale,pick,mark}
+ return {reset,rotate,scale,pick,mark,regionAt}
 }

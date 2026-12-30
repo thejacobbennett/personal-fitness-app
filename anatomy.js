@@ -8,7 +8,7 @@ function video(id){
  return `<a class="video" target="_blank" rel="noopener noreferrer" href="https://musclewiki.com/exercise/${videos[id]}">▶ Watch ${variant?'a variation':'demo'} on MuscleWiki ${I('arrow-up-right')}</a><small>${variant||'Opens in a new tab'}. Equipment and technique may differ.</small>`
 }
 const anatomy={}
-for(const line of `chest|Pectorals|Bring your upper arms across your chest to hug or push a door.|Press with wrists over elbows. Let your shoulders move naturally during push-ups.|Open your elbows gently in a seated chest stretch.|0 1 2 3 4
+for(const line of `chest|Pectorals|The pectorals move your upper arms across your chest when you hug or push a door. They lie beneath breast tissue. Presses strengthen the muscle, not the breast tissue.|Press with wrists over elbows. Let your shoulders move naturally during push-ups.|Open your elbows gently in a seated chest stretch.|0 1 2 3 4
 deltoids|Deltoids|Lift your arms forward, sideways and back to reach a shelf or put on a jacket.|Use light overhead presses and controlled rows.|Try a gentle cross-body reach without shrugging.|7 5 8
 biceps|Biceps|Bend your elbow and turn your palm up to carry groceries.|Curl slowly without swinging your shoulder.|Straighten your elbow and slowly turn your palm down.|9 5 6
 triceps|Triceps|Straighten your elbow to push yourself out of a chair.|Extend the elbow smoothly without snapping it straight.|If comfortable, bend your elbow overhead and reach toward your upper back.|10 0 2
@@ -18,7 +18,7 @@ obliques|Obliques|Rotate and side-bend your trunk, and resist twisting while wal
 trapezius|Trapezius|Guide the shoulder blades as you lift your arms or pull them back.|Use slow rows and allow your shoulder blades to glide.|Slide your hands up a wall within a comfortable range.|5 7
 upper-back|Upper back|The lats draw the arms down. Rhomboids help pull the shoulder blades together.|Alternate rows with pulldowns, keeping your neck relaxed.|Reach both hands forward to gently spread your shoulder blades.|5 6 8
 lower-back|Lower back|Spinal extensors help you stay upright and control bending.|Practice an unloaded hip hinge toward a wall. Dead bugs train supporting trunk control.|On hands and knees gently round and release your back.|11
-gluteal|Glutes|Extend your hips to stand up and steady the pelvis as you step.|Push through your feet on the leg press or lift one thigh in a kickback.|Lying down, draw one knee gently toward your chest.|16 12
+gluteal|Glutes|Gluteus maximus extends the hip when you stand. Gluteus medius and minimus help move the leg outward and steady the pelvis when you step.|Push through your feet on the leg press or lift one thigh in a kickback.|Lying down, draw one knee gently toward your chest.|16 12
 quadriceps|Quadriceps|Straighten your knees and control your descent into a chair.|Use controlled leg extensions and slow leg presses.|Holding a stable support, gently bend one knee to bring your heel back.|13 12
 hamstring|Hamstrings|Bend your knee and assist hip extension when climbing stairs.|Curl your heels back without lifting your hips.|Hinge forward from your hips with soft knees.|14 15
 calves|Calves|Point your foot and control forward shin travel during walking and stairs.|Raise and lower your heels slowly with support.|Try a wall stretch with the back heel grounded.|17 18
@@ -42,7 +42,7 @@ function mapHTML(){
  <div id=viewport tabindex=0 aria-label="Interactive muscle map">${threeD?'<p>Loading 3D anatomy…</p>':`<svg id=figure viewBox="-310 50 1344 1344">
  ${bodies[side].map(({slug,path})=>`<g transform="translate(${-724*side} 0)" ${anatomy[slug]?`class="muscle" data-key="${slug}" onclick="selectPart('${slug}')"><title>${anatomy[slug].name}</title>`:'>'}${Object.values(path).flat().map(d=>'<path d="'+d+'"/>').join('')}</g>`).join('')}
  ${Object.entries(labels[side]).map(([k,[dx,y,x,t]])=>`<g class="callout" data-key="${k}" onclick="selectPart('${k}')" tabindex="0" role="button" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.onclick()}"><path d="M${362+dx} ${y} L${x} ${t}"/><circle cx="${x}" cy="${t}" r="9"/><text x="${362+dx+Math.sign(dx)*14}" y="${y+14}" text-anchor="${dx<0?'end':'start'}">${anatomy[k].name}</text></g>`).join('')}
- </svg>`}</div><small>${threeD?'Drag sideways to rotate · Pinch to zoom · Two fingers to pan<br><a href="LICENSES" target="_blank">Diagram credits</a>':'Tap a label or muscle · Pinch to zoom · Drag to pan'}</small>
+ </svg>`}</div><small>${threeD?'Drag sideways to rotate · Pinch to zoom · Two fingers to pan<br>Highlights show approximate muscle regions beneath the surface.<br><a href="LICENSES" target="_blank">Diagram credits</a>':'Tap a label or muscle · Pinch to zoom · Drag to pan'}</small>
  <select aria-label="Muscle group" onchange="choose(this.value)">${options(['All muscles',...new Set(Object.values(groups))],group)}</select></section>`
 }
 
