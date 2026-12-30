@@ -19,6 +19,7 @@ for(const mode of ["3D body","Diagram"]){
  const tapLeg=()=>p.touchscreen.tap(rect.x+rect.width*.431,rect.y+rect.height*.63)
  await tapLeg()
  console.log(await p.innerText(".tag"));assert.equal(await p.innerText("summary"),"Quadriceps")
+ assert.equal(await p.inputValue(".map select[aria-label=\"Muscle group\"]"),"Quads");assert.equal(await p.inputValue("#sex"),"Male")
  await gesture("touchStart",[[100,350]]);await gesture("touchMove",[[226,350]]);await gesture("touchEnd",[])
  await tapLeg();assert.equal(await p.innerText("summary"),"Hamstrings")
  }else await p.locator(".callout[data-key=biceps] text").tap()
@@ -29,5 +30,6 @@ for(const mode of ["3D body","Diagram"]){
  await p.waitForFunction(()=>parseInt(document.querySelector("#scale").textContent)>150)
  console.log(mode,await p.innerText("#scale"));assert.equal(await p.evaluate(()=>scrollY),pos)
 }
+await p.fill("input","shin");await p.getByRole("button",{name:"Mobility",exact:true}).click();await p.locator(".open").filter({hasText:"Seated ankle pumps"}).click();assert.match(await p.innerText("dialog"),/4–6 slow/)
 }finally{await b.close()}
 })()

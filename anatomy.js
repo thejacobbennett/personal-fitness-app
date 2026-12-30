@@ -1,5 +1,9 @@
 const videos='machine-chest-press dumbbell-bench-press push-up machine-bent-arm-pec-fly chest-stretch-variation-one machine-seated-cable-row machine-pulldown dumbbell-seated-overhead-press shoulders-stretch-variation-one machine-bicep-curl machine-overhead-tricep-extension dead-bug machine-leg-press machine-leg-extension machine-seated-leg-curl hamstring-stretch-seated-single-leg kickbacks machine-45-degree-calf-raise gastrocnemius-stretch-unilateral-on-wall'.split(' ')
 function video(id){
+ if(id>=19){
+  const m=moves[id]
+  return m.demo?`<a class="video" target="_blank" rel="noopener noreferrer" href="https://musclewiki.com/exercise/${m.demo}">▶ Related demo on MuscleWiki ${I('arrow-up-right')}</a><small>Setup and equipment may vary.</small>`:`<a class="video" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=${encodeURIComponent(m.name+' exercise proper form tutorial')}">Find videos on YouTube ${I('arrow-up-right')}</a><small>Opens external search results.</small>`
+ }
  const variant={4:'Chest stretch variation',8:'Shoulder stretch variation',10:'Overhead triceps extension variation',15:'Single-leg stretch variation',17:'45° machine variation'}[id]
  return `<a class="video" target="_blank" rel="noopener noreferrer" href="https://musclewiki.com/exercise/${videos[id]}">▶ Watch ${variant?'a variation':'demo'} on MuscleWiki ${I('arrow-up-right')}</a><small>${variant||'Opens in a new tab'}. Equipment and technique may differ.</small>`
 }
@@ -57,7 +61,7 @@ function flip(n){
 function selectPart(k){focusKey=k;group=groups[k];refreshSelection()}
 function refreshSelection(){
  q='';$('input').value='';gear='All equipment';tab=0
- $('.map select').value=group
+ $('.map select[aria-label="Muscle group"]').value=group
  results()
 }
 function magnify(delta,x=0,y=0,dx=0,dy=0){
@@ -136,7 +140,7 @@ function info(keys){
  return keys.map(k=>{const a=anatomy[k];return `<details ${keys.length===1?'open':''}><summary>${a.name}</summary><p>${a.role}</p><p><b>Strength</b> · ${a.train}</p><p><b>Mobility</b> · ${a.mobility}</p></details>`}).join('')
 }
 function relevant(){
- return Object.keys(anatomy).filter(k=>q?anatomy[k].name.toLowerCase().includes(q):focusKey?k===focusKey:groups[k]===group)
+ return Object.keys(anatomy).filter(k=>q?[anatomy[k].name,groups[k],k].some(n=>n.toLowerCase().includes(q)):focusKey?k===focusKey:groups[k]===group)
 }
 
 function setFigure(value){db.figure=value;save();switchMode(true)}

@@ -4,7 +4,7 @@ The current 3D viewer uses the front and back paths from react-native-body-highl
 
 # Previous figures
 
-The male and female figures use [MakeHuman](https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data) CC0 base geometry and macrodetail targets. The figures have been posed and styled for this application. The previous Écorché model is no longer rendered.
+The viewer uses the hand meshes from these figures. The male and female figures use [MakeHuman](https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data) CC0 base geometry and macrodetail targets. The figures have been posed and styled for this application. The previous Écorché model is no longer rendered.
 
 # Legacy asset
 

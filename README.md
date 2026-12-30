@@ -12,3 +12,6 @@ Serve the app over HTTP for 3D. Opening index.html directly uses the diagram. Ru
 The 3D cartoon viewer builds rounded surfaces from the front and back artwork in react-native-body-highlighter. Side contours are illustrative approximations. See [credits](ATTRIBUTION.md).
 
 Side contours use approximate depth measurements from the CC0 MakeHuman athletic figures. Arms use a separate rounded profile with a relaxed bend. The illustrated muscle boundaries are for exercise navigation, not diagnostic use.
+
+## Exercise library
+Run node library-test.cjs to check IDs, image pairs, and muscle coverage. Keep entries in library.js append-only so existing bookmarks resolve. New exercises include movement cues and either a related MuscleWiki demonstration or a clearly labeled external video search.

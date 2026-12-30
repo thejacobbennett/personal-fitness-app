@@ -24,3 +24,8 @@ details p{font-size:14px}
 #sex{width:auto;margin:0;padding:7px 10px;font-size:14px}#viewport{background:radial-gradient(ellipse,#fffef8,#f4eddf)}
 #viewport{background:radial-gradient(ellipse,#fff,#f5f7f4)}
 #sex{min-width:104px;flex-shrink:0}
+.mini{width:123px;height:92px;border-radius:10px;background:#f3f5f2;padding:4px}
+dialog>.mini{width:100%;height:170px;margin:14px 0}
+#list .tabs{flex-wrap:wrap}
+@media(max-width:900px){.mini{width:90px;height:86px}}
+@media(max-width:450px){#list .tabs button{padding:8px 10px;font-size:13px}}

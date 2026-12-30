@@ -13,7 +13,7 @@ function artwork(parts,back,female,isArm){
  canvas.width=W;canvas.height=H
  const ctx=canvas.getContext('2d',{willReadFrequently:true})
  const center=female?(back?1137:315):(back?1086:362)
- const shapes=parts.filter(p=>arms.has(p.slug)===isArm).map(({slug,path})=>({
+ const shapes=parts.filter(p=>p.slug!=='hands'&&arms.has(p.slug)===isArm).map(({slug,path})=>({
   slug,paths:Object.values(path).flat().map(d=>new Path2D(d))
  }))
  function paint(keys){
@@ -67,13 +67,50 @@ function artwork(parts,back,female,isArm){
 // silhouette, which narrows sharply where the original SVG paths meet.
 // Each row gives distance down the arm, anterior and posterior radii,
 // then the forward offset of the arm axis. The elbow rests behind the wrist.
+// Profile is parameterized from shoulder to wrist. A second spline sets
+// the centerline and half-width independently of gaps in the drawn muscles.
 const armProfile=[
- [0,0,0,0],[.035,39,41,0],[.10,56,59,0],[.16,50,55,-2],
- [.21,41,46,-5],[.28,45,44,-8],[.34,41,39,-11],
- [.41,29,33,-15],[.45,31,32,-14],[.51,36,36,-7],
- [.59,30,29,6],[.69,19,20,21],[.74,16,17,27],
- [.80,22,18,31],[.87,18,15,34],[.96,10,9,40],[1,0,0,44]
+ [0,0,0,0],[.05,37,39,0],[.14,52,54,0],[.26,47,50,-2],
+ [.39,44,44,-8],[.49,37,38,-11],[.56,30,32,-13],
+ [.67,35,35,-6],[.78,30,29,6],[.92,21,21,20],[1,17,18,27]
 ]
+const armOutline=[
+ [0,0,0,108],[.04,28,0,113],[.12,41,0,127],[.21,42,0,137],
+ [.31,37,0,145],[.41,34,0,153],[.55,26,0,167],
+ [.65,29,0,177],[.77,26,0,191],[.92,18,0,207],[1,15,0,214]
+]
+
+// Use the full palm, thumb and finger topology from the existing CC0
+// figures. Taper the overlap inside the distal forearm to hide the cut.
+async function hands(root,female,center,wrist){
+ const data=await fetch(female?'female.bin':'male.bin').then(r=>r.arrayBuffer())
+ const count=new Uint32Array(data,0,1)[0]
+ const vertices=new Float32Array(data,4,4*count)
+ const indices=new Uint16Array(data,4+16*count)
+ const [cx,cy,cz,scale]=female?[2.19,.22,.41,66]:[2.66,.59,.56,56]
+ const pos=[],idx=[],lookup=new Map()
+ for(let i=0;i<count;i++){
+  const [x,y,z,arm]=vertices.subarray(4*i,4*i+4)
+  if(arm<.98||y>cy+.35)continue
+  const side=Math.sign(x),u=Math.abs(x)-cx,v=z-cz,t=cy-y
+  const fade=T.MathUtils.smoothstep(t,-.34,.04)
+  const width=.38+.62*fade
+  const dx=(u*.92+v*.39)*width
+  const dz=(v*.92-u*.39)*width
+  lookup.set(i,pos.length/3)
+  pos.push(side*(214+scale*(dx+.13*t)),center-wrist-scale*t,27+scale*(dz+.07*t))
+ }
+ for(let i=0;i<indices.length;i+=3){
+  const tri=[lookup.get(indices[i]),lookup.get(indices[i+1]),lookup.get(indices[i+2])]
+  if(!tri.includes(undefined))idx.push(...tri)
+ }
+ const geometry=new T.BufferGeometry()
+ geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ geometry.setIndex(idx);geometry.computeVertexNormals()
+ const mesh=new T.Mesh(geometry,new T.MeshLambertMaterial({color:0xced1cd,side:T.DoubleSide}))
+ mesh.pick=()=>null
+ root.add(mesh)
+}
 function section(profile,t,factor=1){
  let i=0
  while(i<profile.length-2&&profile[i+1][0]<t)i++
@@ -110,7 +147,7 @@ const femaleProfile=[
 
 // Sweep rounded cross sections between the two silhouettes. The texture on
 // each half follows its own drawing, even when the two poses differ slightly.
-function figure(female){
+async function figure(female){
  const root=new T.Group(),art=female?femaleArt:bodies
  root.maps=[]
  const center=female?718:723,scale=female?.00130:.00148
@@ -133,6 +170,7 @@ function figure(female){
     rings.push({y,spans,left:mean(0),right:mean(1)})
    }
    if(!rings.length)continue
+   if(isArm&&half===1)await hands(root,female,center,rings.at(-1).y)
    const slices=28
    maps.forEach((map,back)=>{
     const pos=[],uv=[],idx=[]
@@ -150,14 +188,22 @@ function figure(female){
      const neck=T.MathUtils.smoothstep(y,profile[0][0],profile[1][0])
      const fraction=(y-rings[0].y)/(rings.at(-1).y-rings[0].y)
      const arm=isArm?section(armProfile,fraction,female?.90:.98):null
+     const outline=arm&&section(armOutline,fraction,female?.90:1)
+     if(arm){
+      // Round the top of the deltoid and taper its inside edge into the torso.
+      const cap=Math.sqrt(1-Math.pow(1-Math.min(1,fraction/.12),2))
+      const join=1-T.MathUtils.smoothstep(fraction,.09,.31)
+      outline.front=cap*(female?39:41)+(outline.front-(female?39:41))*T.MathUtils.smoothstep(fraction,.12,.24)
+      outline.offset-=join*(female?14:6)
+      arm.front=T.MathUtils.lerp(cap*50,arm.front,1-join)
+      arm.back=T.MathUtils.lerp(cap*52,arm.back,1-join)
+     }
      const side=back?'back':'front'
      const depth=arm?arm[side]:T.MathUtils.lerp(radius*1.04,envelope[side],neck)
      const offset=arm?arm.offset:envelope.offset
      for(let j=0;j<=slices;j++){
       const t=Math.PI*j/slices,u=(1-Math.cos(t))/2
-      const taper=arm?Math.min(1,Math.sqrt(fraction/.05),Math.sqrt((1-fraction)/.05)):1
-      const width=arm?Math.max(radius,Math.min(arm.front,arm.back)*.73):radius
-      const x=left+radius+width*(2*u-1)*taper
+      const x=arm?W/2+(half?1:-1)*outline.offset+outline.front*(2*u-1):left+radius*2*u
       let thickness=Math.sin(t)*depth
       if(!isArm&&half>=0&&blend<1){
        const pelvis=depth*Math.sqrt(Math.max(0,1-((x-W/2)/Math.max(1,Math.abs(half?right-W/2:left-W/2)))**2))
