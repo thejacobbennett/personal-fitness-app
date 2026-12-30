@@ -9,4 +9,4 @@ Photos from https://github.com/yuhonas/free-exercise-db (Unlicense). Anatomy and
 
 Serve the app over HTTP for 3D. Opening index.html directly uses the diagram. Run npm run build after editing viewer.js. Run node touch-test.cjs and node map-test.cjs against localhost:3000 to check touch interactions and the diagram.
 
-The interactive view uses two stylized adult figures based on CC0 MakeHuman assets. Muscle highlights indicate approximate training regions. See [credits](ATTRIBUTION.md).
+The 3D cartoon viewer builds rounded surfaces from the front and back artwork in react-native-body-highlighter. Side contours are illustrative approximations. See [credits](ATTRIBUTION.md).

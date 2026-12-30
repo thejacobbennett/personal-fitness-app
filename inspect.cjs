@@ -1,10 +1,10 @@
 const {chromium}=require('playwright')
 ;(async()=>{let b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
 try{let p=await b.newPage({viewport:{width:1400,height:1100}});p.on('pageerror',e=>{throw e});p.on('console',m=>{if(m.text().includes('Shader Error'))throw Error(m.text())});p.on('console',m=>console.log(m.text().slice(0,700)));await p.goto('http://localhost:3000')
-await p.addStyleTag({content:'#viewport{width:710px;height:710px}'})
+await p.addStyleTag({content:'#viewport{width:430px;height:430px}'})
 for(let sex of ['Male','Female']){
 await p.selectOption('#sex',sex);await p.waitForSelector('canvas')
 if(await p.evaluate(()=>db.figure)!==sex)throw Error('Profile mismatch');for(let i=0;i<3;i++){
-await p.evaluate(i=>{if(i===1)viewer.rotate(Math.PI/4);if(i===2){viewer.reset(false);magnify(3,0,.83)}},i)
+await p.evaluate(i=>{if(i===1)viewer.rotate(Math.PI/4);if(i===2){viewer.rotate(-Math.PI/8)}},i)
 await p.waitForTimeout(320);await p.locator('canvas').screenshot({path:'/tmp/'+sex+i+'.png'})}
 }}finally{await b.close()}})()

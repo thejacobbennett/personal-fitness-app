@@ -1,5 +1,9 @@
 # Current viewer
 
+The current 3D viewer uses the front and back paths from react-native-body-highlighter (see LICENSES). Geometry is calculated in the browser.
+
+# Previous figures
+
 The male and female figures use [MakeHuman](https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data) CC0 base geometry and macrodetail targets. The figures have been posed and styled for this application. The previous Écorché model is no longer rendered.
 
 # Legacy asset

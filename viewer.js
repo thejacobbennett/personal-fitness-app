@@ -3,142 +3,128 @@ let renderer,model,observer
 const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,10)
 cam.position.z=4
 const cache=new Map()
-const regions=['','chest','abs','obliques','deltoids','biceps','triceps','forearm','quadriceps','adductors','hamstring','calves','tibialis','gluteal','upper-back','lower-back','trapezius','neck']
-function region(x,y,z,arm){
- if(y>6.6||y< -7.1)return 0
- if(y>6.08)return x<.62?17:16
- if(arm>.54||x>1.55&&y>4.7){
-  if(y>4.94)return 4
-  if(y>3.22)return z>.18?5:6
-  return y>.85?7:0
+const same=(a,b)=>a?.length===b.length&&b.every((k,i)=>a[i]===k)
+const W=800,H=1500
+const arms=new Set(['deltoids','forearm','biceps','triceps','hands'])
+
+// Keep the original vector paths and a separate, unshaded picking map.
+function artwork(parts,back,female,isArm){
+ const canvas=document.createElement('canvas')
+ canvas.width=W;canvas.height=H
+ const ctx=canvas.getContext('2d',{willReadFrequently:true})
+ const center=female?(back?1137:315):(back?1086:362)
+ const shapes=parts.filter(p=>arms.has(p.slug)===isArm).map(({slug,path})=>({
+  slug,paths:Object.values(path).flat().map(d=>new Path2D(d))
+ }))
+ function paint(keys){
+  ctx.resetTransform()
+  ctx.clearRect(0,0,W,H)
+  if(keys){ctx.fillStyle='#eff0ed';ctx.fillRect(0,0,W,H)}
+  ctx.translate(W/2,0)
+  ctx.scale(back?-1:1,1)
+  ctx.translate(-center,0)
+  shapes.forEach(({slug,paths},i)=>{
+   ctx.fillStyle=keys?(keys.includes(slug)?'#ff5b32':anatomy[slug]?'#c3c6c2':'#dedfdb'):'rgb('+ (i+1)+',0,0)'
+   ctx.strokeStyle='#fafbf9';ctx.lineWidth=3
+   for(const path of paths){ctx.fill(path);if(keys)ctx.stroke(path)}
+  })
  }
- if(y>1.36){
-  if(z<.1)return y>4.25&&x<.35+(y-4.25)*.58?16:y>3.23?14:15
-  return y>4.32?1:x<.68?2:3
+ paint(null)
+ const pixels=ctx.getImageData(0,0,W,H).data
+ const texture=new T.CanvasTexture(canvas)
+ texture.colorSpace=T.SRGBColorSpace
+ texture.anisotropy=4
+ const material=new T.MeshLambertMaterial({map:texture,side:T.DoubleSide})
+ const rows=[]
+ for(let y=0;y<H;y++){
+  const spans=[null,null]
+  for(let x=0;x<W;x++){
+   if(pixels[(y*W+x)*4+3]<128)continue
+   const i=Number(x>=W/2)
+   if(!spans[i])spans[i]=[x,x]
+   spans[i][1]=x
+  }
+  rows.push(spans)
  }
- if(z<.1&&y>-.5)return 13
- if(y> -3.36)return x<.85-y*.1&&y> -1.8?9:z<.17?10:8
- return z<.19?11:12
+ return {material,rows,mark(keys){paint(keys);texture.needsUpdate=true},
+  pick(uv){
+   const i=(Math.floor((1-uv.y)*H)*W+Math.floor(uv.x*W))*4
+   return shapes[pixels[i]-1]?.slug
+  }}
 }
-const vertexShader=`
-attribute float arm;
-varying vec3 p,n,v;
-varying float limb;
-void main(){
- p=position;n=normal;v=normalMatrix*normal;limb=arm;
- gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-}`
-const fragmentShader=`
-varying vec3 p,n,v;
-varying float limb;
-uniform bool female;
-uniform float maskValues[18];
-float oval(vec2 d,vec2 radius){return 1.-smoothstep(.78,1.,length(d/radius));}
-void main(){
- float x=abs(p.x),y=p.y,z=p.z;
- vec3 N=normalize(v);
- float fiber=0.,cloth=0.,strength=0.;
- int k=0;
- bool arm=limb>.54||(x>1.55&&y>4.7);
- vec3 shade=vec3(.84,.805,.75);
- float light=dot(N,normalize(vec3(-.48,.81,.62)));
- float lum=.81+.24*light+.09*N.z;
- if(y>6.6){
-  float eye=female?8.01:8.03;
-  float hairline=8.47-1.48*(1.-smoothstep(-.6,.7,z))-.44*smoothstep(.48,.76,x);
-  if(y>hairline)shade=vec3(.22,.205,.19);
-  if(z>1.06){
-   float u=x-.30;
-   shade=mix(shade,vec3(.23,.21,.19),oval(vec2(u,y-eye-.132+1.0*u*u),vec2(.206,.047)));
-   shade=mix(shade,vec3(.22,.21,.20),oval(vec2(u,y-eye),vec2(.061,.062)));
-   shade=mix(shade,vec3(.63,.48,.43),oval(vec2(x,y-7.48),vec2(.235,.058)));
+
+// Sweep rounded cross sections between the two silhouettes. The texture on
+// each half follows its own drawing, even when the two poses differ slightly.
+function figure(female){
+ const root=new T.Group(),art=female?femaleArt:bodies
+ root.maps=[]
+ const center=female?718:723,scale=female?.00130:.00148
+ root.scale.setScalar(scale)
+ for(const isArm of [false,true]){
+  const maps=art.map((parts,i)=>artwork(parts,i,female,isArm))
+  root.maps.push(...maps)
+  const split=female?674:667
+  const pieces=isArm?[[0,H,0],[0,H,1]]:[[0,split,-1],[split-5,H,0],[split-5,H,1]]
+  for(const [start,end,half] of pieces){
+   const rings=[]
+   for(let y=start;y<end;y++){
+    const spans=maps.map(({rows})=>{
+     const [l,r]=rows[y]
+     return half<0?(l&&r?[l[0],r[1]]:null):rows[y][half]
+    })
+    const valid=spans.filter(Boolean)
+    if(!valid.length)continue
+    const mean=i=>valid.reduce((sum,s)=>sum+s[i],0)/valid.length
+    rings.push({y,spans,left:mean(0),right:mean(1)})
+   }
+   if(!rings.length)continue
+   const slices=28
+   maps.forEach((map,back)=>{
+    const pos=[],uv=[],idx=[]
+    rings.forEach(({y,spans},i)=>{
+     const near=rings.slice(Math.max(0,i-11),i+12)
+     const avg=k=>near.reduce((a,r)=>a+r[k],0)/near.length
+     const left=avg('left'),right=avg('right'),radius=(right-left)/2
+     // Filter discontinuities between adjacent muscle paths.
+     const span=near.map(r=>r.spans[back]).filter(Boolean)
+     const edge=(k,fallback)=>span.length?span.reduce((s,r)=>s+r[k],0)/span.length:fallback
+     const a=edge(0,left),b=edge(1,right)
+     const blend=T.MathUtils.smoothstep(y,split,split+90)
+     const torso=74+9*Math.cos((y-380)/47)
+     const depth=isArm?radius*.94:half<0?Math.min(radius*1.04,torso):radius*1.1
+     const foot=Math.max(0,(y-(female?1340:1250))/95)
+     const offset=foot*36+(isArm?12:0)
+     for(let j=0;j<=slices;j++){
+      const t=Math.PI*j/slices,u=(1-Math.cos(t))/2
+      const x=left+radius*2*u
+      let thickness=Math.sin(t)*(depth+foot*27)
+      if(!isArm&&half>=0&&blend<1){
+       const pelvis=torso*Math.sqrt(Math.max(0,1-((x-W/2)/Math.max(1,Math.abs(half?right-W/2:left-W/2)))**2))
+       thickness=T.MathUtils.lerp(pelvis,thickness,blend)
+      }
+      const z=offset+(back?-1:1)*thickness
+      pos.push(x-W/2,center-y,z)
+      uv.push((a+1+u*Math.max(0,b-a-2))/W,1-(y+.5)/H)
+      if(i&&j){
+       const d=i*(slices+1)+j,c=d-1,b0=d-slices-1,a0=b0-1
+       if(back)idx.push(a0,b0,c,c,b0,d)
+       else idx.push(a0,c,b0,c,d,b0)
+      }
+     }
+    })
+    const geo=new T.BufferGeometry()
+    geo.setIndex(idx);geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals()
+    const mesh=new T.Mesh(geo,map.material)
+    mesh.pick=map.pick;root.add(mesh)
+   })
   }
- }else if(y>6.08){
-  k=x<.62?17:16;strength=.19;
- }else if(arm){
-  float u=x-(y>3.2?2.4-(y-3.2)*.21:2.4+(3.2-y)*.1);
-  if(y>4.94){k=4;strength=oval(vec2(u,y-5.54),vec2(.76,.75));}
-  else if(y>3.22){k=z>.18?5:6;strength=oval(vec2(u,y-4.17),vec2(.55,1.02));}
-  else if(y>.85){k=7;strength=.5*oval(vec2(u,y-2.29),vec2(.5,1.35));}
-  fiber=u*106.+y*7.;
- }else if(y>1.36){
-  if(z<.1){
-   k=y>4.25&&x<.35+(y-4.25)*.58?16:y>3.23?14:15;
-   strength=smoothstep(.02,.42,x)*.73;
-   fiber=68.*(y+x*.87);
-  }else if(y>4.32){
-   k=1;
-   strength=(1.-smoothstep(.79,1.,length(pow(abs(vec2((x-.85)/.88,(y-5.1+.12*x)/.84)),vec2(1.55)))))*smoothstep(.01,.13,x);
-   fiber=84.*atan(y-5.26,2.14-x);
-  }else{
-   k=x<.68?2:3;
-   float row=mod(y-1.7,.65)-.325;
-   float belly=oval(vec2(x-.335,row),vec2(.34,.36));
-   lum+=.115*belly-.065*(1.-belly)*(1.-smoothstep(.54,.9,x));
-   strength=k==2?.13*belly:.52*oval(vec2(x-1.07,y-3.),vec2(.51,1.5));
-   fiber=80.*(y-.93*x);
-  }
-  if(female&&(y<5.31-.27*cos(2.*x)&&y>3.91||abs(x-1.07)<.165&&y>4.7))cloth=1.;
- }else if(y> -7.1){
-  if(z<.1&&y>-.5){k=13;strength=.85;}
-  else if(y> -3.36){
-   k=x<.85-y*.1&&y> -1.8?9:z<.17?10:8;
-   float u=x-1.07+.14*y;
-   strength=.94*oval(vec2(u,y+1.18),vec2(.85,1.86))*(.55+.45*smoothstep(.0,.13,abs(u-.15)));
-   fiber=95.*u+4.*y*y;
-  }else{
-   k=z<.19?11:12;
-   strength=(k==11?.91:.36)*oval(vec2(x-1.67,y+4.75),vec2(.61,1.55));
-   fiber=97.*x+11.*y;
-  }
-  if(y>-.93+.08*x)cloth=1.;
  }
- if(cloth>.5){
-  shade=vec3(.23,.25,.27);
-  if(abs(y-1.18)<.033||abs(y+.84-.08*x)<.03||abs(y-4.03)<.03)shade=vec3(.68,.64,.58);
- }
- if(k>0){
-  float selected=maskValues[k];
-  float a=max(strength*.74*(1.-cloth),selected*(.4+.54*strength)*(.98-.25*cloth));
-  shade=mix(shade,mix(vec3(.81,.30,.215),vec3(1.,.32,.12),selected),a);
-  lum+=a*.055*sin(fiber);
- }
- float rim=smoothstep(.01,.49,abs(N.z));
- lum*=.72+.28*rim;
- gl_FragColor=vec4(shade*lum,1.);
-}`
-async function figure(female){
- const data=await fetch(female?'female.bin':'male.bin').then(r=>r.arrayBuffer())
- const count=new Uint32Array(data,0,1)[0],values=new Float32Array(data,4,count*4)
- const pos=[],weights=[]
- for(let i=0;i<values.length;i+=4){
-  const [x,y,z,w]=values.subarray(i,i+4)
-  pos.push(x*(female?1.09:1),female?(y+.234)*1.088+.465:y,z*(female?1.09:1))
-  weights.push(w)
- }
- const geometry=new T.BufferGeometry()
- geometry.setIndex(new T.BufferAttribute(new Uint16Array(data,4+count*16),1))
- geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3))
- geometry.setAttribute('arm',new T.Float32BufferAttribute(weights,1))
- geometry.computeVertexNormals()
- const body=new T.Mesh(geometry,new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:{female:{value:female},maskValues:{value:regions.map(()=>0)}}}))
- const root=new T.Group()
- root.add(body);root.body=body
- body.position.set(0,-.53,-.2)
- root.scale.setScalar(.106)
- const hair=new T.MeshStandardMaterial({color:0x332f2d,roughness:.88})
- function lock(x,y,z,a,b,c,r=0){
-  const m=new T.Mesh(new T.SphereGeometry(1,32,20),hair)
-  m.position.set(x,y,z);m.scale.set(a,b,c);m.rotation.z=r;body.add(m)
- }
- lock(0,8.58,.42,.846,.72,.95)
- lock(0,8.14,-.035,.793,.99,.64)
- if(female)lock(0,8.94,-.48,.55,.55,.56)
- else lock(-.09,8.91,.93,.72,.39,.56,.21)
  return root
 }
-scene.add(new T.HemisphereLight(0xffffff,0xcbbbad,1.5))
-const sun=new T.DirectionalLight(0xfff4df,2);sun.position.set(-3,5,4);scene.add(sun)
+scene.add(new T.AmbientLight(0xffffff,2.46))
+const sun=new T.DirectionalLight(0xffffff,1.02)
+sun.position.set(-3,4,6);scene.add(sun)
 window.makeViewer=async function(v){
  if(!renderer)renderer=new T.WebGLRenderer({antialias:true,alpha:true})
  const female=db.figure==="Female";if(!cache.has(female))cache.set(female,figure(female));const next=await cache.get(female)
@@ -180,14 +166,12 @@ window.makeViewer=async function(v){
  function pick(x,y){
   const ray=new T.Raycaster()
   model.updateMatrixWorld(true);cam.updateMatrixWorld(true);ray.setFromCamera({x,y},cam)
-  const hit=ray.intersectObject(model.body,false)[0];if(!hit)return
-  const p=model.body.worldToLocal(hit.point),f=hit.face
-  const arm=model.body.geometry.attributes.arm
-  const key=regions[region(Math.abs(p.x),p.y,p.z,(arm.getX(f.a)+arm.getX(f.b)+arm.getX(f.c))/3)]
-  if(key)selectPart(key)
+  const hit=ray.intersectObjects(model.children,false)[0];if(!hit)return
+  const key=hit.object.pick(hit.uv)
+  if(anatomy[key])selectPart(key)
  }
  function mark(keys){
-  model.body.material.uniforms.maskValues.value=regions.map(k=>Number(keys.includes(k)))
+  if(!same(model.keys,keys)){for(const map of model.maps)map.mark(keys);model.keys=keys.slice()}
   tag.textContent=keys.length===1?anatomy[keys[0]].name:keys.length?'Muscle group':'Tap a muscle'
   draw()
  }

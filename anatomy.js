@@ -38,7 +38,7 @@ function mapHTML(){
  <div id=viewport tabindex=0 aria-label="Interactive muscle map">${threeD?'<p>Loading 3D anatomy…</p>':`<svg id=figure viewBox="-310 50 1344 1344">
  ${bodies[side].map(({slug,path})=>`<g transform="translate(${-724*side} 0)" ${anatomy[slug]?`class="muscle" data-key="${slug}" onclick="selectPart('${slug}')"><title>${anatomy[slug].name}</title>`:'>'}${Object.values(path).flat().map(d=>'<path d="'+d+'"/>').join('')}</g>`).join('')}
  ${Object.entries(labels[side]).map(([k,[dx,y,x,t]])=>`<g class="callout" data-key="${k}" onclick="selectPart('${k}')" tabindex="0" role="button" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.onclick()}"><path d="M${362+dx} ${y} L${x} ${t}"/><circle cx="${x}" cy="${t}" r="9"/><text x="${362+dx+Math.sign(dx)*14}" y="${y+14}" text-anchor="${dx<0?'end':'start'}">${anatomy[k].name}</text></g>`).join('')}
- </svg>`}</div><small>${threeD?'Drag sideways to rotate · Pinch to zoom · Two fingers to pan<br><a href="ATTRIBUTION.md" target="_blank">MakeHuman · Model credits</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank">CC0</a>':'Tap a label or muscle · Pinch to zoom · Drag to pan'}</small>
+ </svg>`}</div><small>${threeD?'Drag sideways to rotate · Pinch to zoom · Two fingers to pan<br><a href="LICENSES" target="_blank">Diagram credits</a>':'Tap a label or muscle · Pinch to zoom · Drag to pan'}</small>
  <select aria-label="Muscle group" onchange="choose(this.value)">${options(['All muscles',...new Set(Object.values(groups))],group)}</select></section>`
 }
 

@@ -22,3 +22,4 @@ details p{font-size:14px}
 .map a{color:inherit}.grid{overflow-anchor:none}
 @media(max-width:400px){.map .tabs button{padding:8px}.map .outline{width:32px;height:32px}}
 #sex{width:auto;margin:0;padding:7px 10px;font-size:14px}#viewport{background:radial-gradient(ellipse,#fffef8,#f4eddf)}
+#viewport{background:radial-gradient(ellipse,#fff,#f5f7f4)}

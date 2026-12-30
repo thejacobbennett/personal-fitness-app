@@ -20,7 +20,7 @@ for(const mode of ["3D body","Diagram"]){
  await tapLeg()
  console.log(await p.innerText(".tag"));assert.equal(await p.innerText("summary"),"Quadriceps")
  await gesture("touchStart",[[100,350]]);await gesture("touchMove",[[226,350]]);await gesture("touchEnd",[])
- await tapLeg();console.log(await p.innerText(".tag"))
+ await tapLeg();assert.equal(await p.innerText("summary"),"Hamstrings")
  }else await p.locator(".callout[data-key=biceps] text").tap()
  assert.equal(await p.evaluate(()=>scrollY),pos)
  await gesture("touchStart",[[150,355],[240,355]])
