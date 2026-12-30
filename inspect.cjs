@@ -4,7 +4,7 @@ try{let p=await b.newPage({viewport:{width:1400,height:1100}});p.on('pageerror',
 await p.addStyleTag({content:'#viewport{width:430px;height:430px}'})
 for(let sex of ['Male','Female']){
 await p.selectOption('#sex',sex);await p.waitForSelector('canvas')
-if(await p.evaluate(()=>db.figure)!==sex)throw Error('Profile mismatch');for(let i=0;i<3;i++){
-await p.evaluate(i=>{if(i===1)viewer.rotate(Math.PI/4);if(i===2){viewer.rotate(-Math.PI/8)}},i)
+if(await p.evaluate(()=>db.figure)!==sex)throw Error('Profile mismatch');for(let i=0;i<4;i++){
+await p.evaluate(i=>{if(i===1)viewer.rotate(Math.PI/4);if(i===2){viewer.rotate(-Math.PI/8);selectPart("biceps");magnify(.9,0,.49)}if(i===3)viewer.rotate(Math.PI/4)},i)
 await p.waitForTimeout(320);await p.locator('canvas').screenshot({path:'/tmp/'+sex+i+'.png'})}
 }}finally{await b.close()}})()

@@ -10,3 +10,5 @@ Photos from https://github.com/yuhonas/free-exercise-db (Unlicense). Anatomy and
 Serve the app over HTTP for 3D. Opening index.html directly uses the diagram. Run npm run build after editing viewer.js. Run node touch-test.cjs and node map-test.cjs against localhost:3000 to check touch interactions and the diagram.
 
 The 3D cartoon viewer builds rounded surfaces from the front and back artwork in react-native-body-highlighter. Side contours are illustrative approximations. See [credits](ATTRIBUTION.md).
+
+Side contours use approximate depth measurements from the CC0 MakeHuman athletic figures. Arms use a separate rounded profile with a relaxed bend. The illustrated muscle boundaries are for exercise navigation, not diagnostic use.

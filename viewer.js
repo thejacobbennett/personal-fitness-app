@@ -35,6 +35,16 @@ function artwork(parts,back,female,isArm){
  texture.colorSpace=T.SRGBColorSpace
  texture.anisotropy=4
  const material=new T.MeshLambertMaterial({map:texture,side:T.DoubleSide})
+ // Orthographic rim shading separates the arm from the same gray torso
+ // throughout rotation, including when a muscle is selected.
+ if(isArm)material.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    float facing = abs(normal.z);
+    outgoingLight *= .83 + .17 * facing;
+    outgoingLight = mix(outgoingLight, vec3(.98), 1.0-smoothstep(.13,.34,facing));
+    #include <opaque_fragment>
+  `)
+ }
  const rows=[]
  for(let y=0;y<H;y++){
   const spans=[null,null]
@@ -52,6 +62,51 @@ function artwork(parts,back,female,isArm){
    return shapes[pixels[i]-1]?.slug
   }}
 }
+
+// Side contours in drawing units. Depth is independent of the frontal
+// silhouette, which narrows sharply where the original SVG paths meet.
+// Each row gives distance down the arm, anterior and posterior radii,
+// then the forward offset of the arm axis. The elbow rests behind the wrist.
+const armProfile=[
+ [0,0,0,0],[.035,39,41,0],[.10,56,59,0],[.16,50,55,-2],
+ [.21,41,46,-5],[.28,45,44,-8],[.34,41,39,-11],
+ [.41,29,33,-15],[.45,31,32,-14],[.51,36,36,-7],
+ [.59,30,29,6],[.69,19,20,21],[.74,16,17,27],
+ [.80,22,18,31],[.87,18,15,34],[.96,10,9,40],[1,0,0,44]
+]
+function section(profile,t,factor=1){
+ let i=0
+ while(i<profile.length-2&&profile[i+1][0]<t)i++
+ const a=profile[Math.max(0,i-1)],b=profile[i],c=profile[i+1]
+ const d=profile[Math.min(profile.length-1,i+2)]
+ const h=c[0]-b[0],u=(t-b[0])/h
+ function sample(k){
+  const m0=h*(c[k]-a[k])/(c[0]-a[0]),m1=h*(d[k]-b[k])/(d[0]-b[0])
+  return b[k]+(c[k]-b[k])*u*u*(3-2*u)+u*(1-u)*((1-u)*m0-u*m1)
+ }
+
+ return {front:factor*sample(1),back:factor*sample(2),offset:sample(3)}
+}
+
+// Simplified sagittal envelopes sampled from the adult MakeHuman presets.
+// Positive front and rear distances from the body's vertical axis, in SVG units.
+// Preserve the drawing's own head shape, and blend both hips into the thighs.
+const maleProfile=[
+ [270,41,43,0],[330,53,69,0],[385,84,82,0],[420,88,80,0],
+ [460,78,77,0],[525,75,67,0],[580,78,55,0],[625,75,65,0],
+ [685,68,81,0],[725,64,74,0],[770,66,54,0],[827,72,47,0],
+ [900,60,40,0],[957,49,36,0],[990,43,43,0],[1070,25,59,0],
+ [1130,19,51,0],[1190,15,33,0],[1235,22,31,0],[1275,56,35,5],
+ [1315,99,36,16],[1355,115,28,23]
+]
+const femaleProfile=[
+ [216,42,42,0],[288,61,67,0],[345,91,71,0],[394,106,62,0],
+ [437,91,55,0],[510,80,46,0],[555,81,44,0],[608,81,62,0],
+ [682,75,92,0],[725,69,87,0],[770,73,68,0],[840,78,51,0],
+ [920,70,39,0],[972,59,31,0],[1011,53,37,0],[1088,32,58,0],
+ [1160,23,51,0],[1240,18,34,0],[1310,25,30,0],[1355,55,34,4],
+ [1402,103,34,17],[1450,117,28,21]
+]
 
 // Sweep rounded cross sections between the two silhouettes. The texture on
 // each half follows its own drawing, even when the two poses differ slightly.
@@ -90,21 +145,32 @@ function figure(female){
      const edge=(k,fallback)=>span.length?span.reduce((s,r)=>s+r[k],0)/span.length:fallback
      const a=edge(0,left),b=edge(1,right)
      const blend=T.MathUtils.smoothstep(y,split,split+90)
-     const torso=74+9*Math.cos((y-380)/47)
-     const depth=isArm?radius*.94:half<0?Math.min(radius*1.04,torso):radius*1.1
-     const foot=Math.max(0,(y-(female?1340:1250))/95)
-     const offset=foot*36+(isArm?12:0)
+     const profile=female?femaleProfile:maleProfile
+     const envelope=section(profile,T.MathUtils.clamp(y,profile[0][0],profile.at(-1)[0]))
+     const neck=T.MathUtils.smoothstep(y,profile[0][0],profile[1][0])
+     const fraction=(y-rings[0].y)/(rings.at(-1).y-rings[0].y)
+     const arm=isArm?section(armProfile,fraction,female?.90:.98):null
+     const side=back?'back':'front'
+     const depth=arm?arm[side]:T.MathUtils.lerp(radius*1.04,envelope[side],neck)
+     const offset=arm?arm.offset:envelope.offset
      for(let j=0;j<=slices;j++){
       const t=Math.PI*j/slices,u=(1-Math.cos(t))/2
-      const x=left+radius*2*u
-      let thickness=Math.sin(t)*(depth+foot*27)
+      const taper=arm?Math.min(1,Math.sqrt(fraction/.05),Math.sqrt((1-fraction)/.05)):1
+      const width=arm?Math.max(radius,Math.min(arm.front,arm.back)*.73):radius
+      const x=left+radius+width*(2*u-1)*taper
+      let thickness=Math.sin(t)*depth
       if(!isArm&&half>=0&&blend<1){
-       const pelvis=torso*Math.sqrt(Math.max(0,1-((x-W/2)/Math.max(1,Math.abs(half?right-W/2:left-W/2)))**2))
+       const pelvis=depth*Math.sqrt(Math.max(0,1-((x-W/2)/Math.max(1,Math.abs(half?right-W/2:left-W/2)))**2))
        thickness=T.MathUtils.lerp(pelvis,thickness,blend)
       }
-      const z=offset+(back?-1:1)*thickness
+      // The lateral groove curves from the deltoid toward the elbow.
+      const groove=arm?Math.sin(Math.PI*T.MathUtils.smoothstep(fraction,.16,.42))*6:0
+      const z=offset+groove*Math.cos(t)**2+(back?-1:1)*thickness
       pos.push(x-W/2,center-y,z)
-      uv.push((a+1+u*Math.max(0,b-a-2))/W,1-(y+.5)/H)
+      // Sample inside the path at the lateral seam so the stroke doesn't
+      // stretch into a broad white stripe when viewed in profile.
+      const inset=arm?Math.min(4,(b-a)*.15):Math.min(3,(b-a)*.09)
+      uv.push((a+inset+u*Math.max(0,b-a-2*inset))/W,1-(y+.5)/H)
       if(i&&j){
        const d=i*(slices+1)+j,c=d-1,b0=d-slices-1,a0=b0-1
        if(back)idx.push(a0,b0,c,c,b0,d)
