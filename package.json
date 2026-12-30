@@ -2,6 +2,13 @@
   "dependencies": {
     "lucide-static": "^1.97.0",
     "playwright": "^1.66.1",
-    "react-native-body-highlighter": "^3.2.0"
+    "react-native-body-highlighter": "^3.2.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "scripts": {
+    "build": "esbuild viewer.js --bundle --minify --outfile=viewer.min.js"
   }
 }

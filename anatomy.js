@@ -31,29 +31,106 @@ const labels=[
 ]
 let side=0,zoom=1,focusKey='chest'
 function mapHTML(){
- return `<section class="panel map"><div class=row><h2>Muscle map</h2>${B(I('rotate-ccw')+' Reset',"zoom=1;side=0;choose('All muscles')")}</div>
- <div class=row><div class=tabs>${['Front','Back'].map((n,i)=>B(n,'flip('+i+')',side===i?'active':'')).join('')}</div>
+ return `<section class="panel map"><div class=row><h2>Muscle map</h2>${B(I('rotate-ccw')+' Reset',"resetMap()")}</div>
+ <div class=row><div class=tabs>${B('3D body','switchMode(true)',threeD?'active':'')}${B('Diagram','switchMode(false)',threeD?'':'active')}</div></div>
+ <div class=row><div class=tabs>${['Front','Back'].map((n,i)=>B(n,'flip('+i+')',!threeD&&side===i?'active':'')).join('')}</div>
  <div class=row>${B('−','magnify(-.5)','outline','Zoom out')}<small id=scale></small>${B('+','magnify(.5)','outline','Zoom in')}</div></div>
- <div id=viewport tabindex=0 aria-label="Scrollable muscle diagram"><svg id=figure viewBox="-310 50 1344 1344">
+ <div id=viewport tabindex=0 aria-label="Interactive muscle map">${threeD?'<p>Loading 3D anatomy…</p>':`<svg id=figure viewBox="-310 50 1344 1344">
  ${bodies[side].map(({slug,path})=>`<g transform="translate(${-724*side} 0)" ${anatomy[slug]?`class="muscle" data-key="${slug}" onclick="selectPart('${slug}')"><title>${anatomy[slug].name}</title>`:'>'}${Object.values(path).flat().map(d=>'<path d="'+d+'"/>').join('')}</g>`).join('')}
  ${Object.entries(labels[side]).map(([k,[dx,y,x,t]])=>`<g class="callout" data-key="${k}" onclick="selectPart('${k}')" tabindex="0" role="button" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.onclick()}"><path d="M${362+dx} ${y} L${x} ${t}"/><circle cx="${x}" cy="${t}" r="9"/><text x="${362+dx+Math.sign(dx)*14}" y="${y+14}" text-anchor="${dx<0?'end':'start'}">${anatomy[k].name}</text></g>`).join('')}
- </svg></div><small>Tap a label or muscle. Zoom in and scroll to explore.</small>
+ </svg>`}</div><small>${threeD?'Drag to rotate · Pinch to zoom · Two fingers to pan<br><a href="ATTRIBUTION.md" target="_blank">Écorché · Model credits</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0</a>':'Tap a label or muscle · Pinch to zoom · Drag to pan'}</small>
  <select aria-label="Muscle group" onchange="choose(this.value)">${options(['All muscles',...new Set(Object.values(groups))],group)}</select></section>`
 }
-function magnify(delta){
- const v=$('#viewport'),old=zoom
- zoom=Math.min(3,Math.max(1,zoom+delta))
- const x=v.scrollLeft+v.clientWidth/2,y=v.scrollTop+v.clientHeight/2
- $('#figure').style.width=zoom*100+'%'
- $('#scale').textContent=zoom*100+'%'
- v.scrollTo(x*zoom/old-v.clientWidth/2,y*zoom/old-v.clientHeight/2)
+
+let viewer=null,threeD=location.protocol!=='file:'
+function resetMap(){choose('All muscles');flip(0)}
+function switchMode(mode){
+ threeD=mode;side=0;zoom=1
+ $('.map').outerHTML=mapHTML()
+ mountMap();results()
 }
-function flip(n){side=n;zoom=1;$('.map').outerHTML=mapHTML();magnify(0);results()}
-function selectPart(k){
- focusKey=k;group=groups[k];q='';$('input').value='';gear='All equipment';tab=0
+function flip(n){
+ side=n;zoom=1
+ if(threeD){viewer?.reset(n);magnify(0);return}
+ $('.map').outerHTML=mapHTML();mountMap();results()
+}
+function selectPart(k){focusKey=k;group=groups[k];refreshSelection()}
+function refreshSelection(){
+ q='';$('input').value='';gear='All equipment';tab=0
  $('.map select').value=group
  results()
- if(innerWidth<=740)$('#list').scrollIntoView()
+}
+function magnify(delta,x=0,y=0,dx=0,dy=0){
+ const v=$('#viewport'),old=zoom
+ zoom=Math.min(5,Math.max(1,zoom+delta))
+ $('#scale').textContent=Math.round(zoom*100)+'%'
+ if(threeD)return viewer?.scale(zoom,x,y,dx,dy)
+ const w=v.clientWidth/2,h=v.clientHeight/2
+ const a=w*(1+x),b=h*(1-y)
+ const left=(v.scrollLeft+a)*zoom/old-a-dx*w,top=(v.scrollTop+b)*zoom/old-b+dy*h
+ $('#figure').style.width=zoom*100+'%'
+ v.scrollTo(left,top)
+}
+async function mountMap(){
+ const v=$('#viewport')
+ viewer=null
+ magnify(0)
+ const points=new Map()
+ let start,moved=false
+ function pair(){
+  const [a,b]=points.values()
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)}
+ }
+ function point(e){
+  const r=v.getBoundingClientRect()
+  return {x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height}
+ }
+ v.onpointerdown=e=>{
+  if(!points.size){start=point(e);moved=false}
+  else moved=true
+  points.set(e.pointerId,point(e))
+  if(threeD)v.setPointerCapture(e.pointerId)
+ }
+ v.onpointermove=e=>{
+  const old=points.get(e.pointerId)
+  if(!old)return
+  const a=points.size===2?pair():null,p=point(e)
+  points.set(e.pointerId,p)
+  if(Math.hypot(start.x-p.x,start.y-p.y)>.025)moved=true
+  if(!moved)return
+  v.setPointerCapture(e.pointerId)
+  if(a){
+   const b=pair()
+   if(a.d>.001)magnify(zoom*(b.d/a.d-1),a.x,a.y,b.x-a.x,b.y-a.y)
+  }else if(points.size===1){
+   if(threeD&&!e.shiftKey)viewer?.rotate(p.x-old.x,old.y-p.y)
+   else magnify(0,0,0,p.x-old.x,p.y-old.y)
+  }
+ }
+ v.onpointerup=e=>{
+  if(!points.delete(e.pointerId)||moved)return
+  const p=point(e)
+  viewer?.pick(p.x,p.y)
+ }
+ v.onpointercancel=v.onlostpointercapture=e=>{if(e.target===v)points.delete(e.pointerId)}
+ v.addEventListener('click',e=>{if(moved&&e.detail)e.stopPropagation()},true)
+ v.addEventListener('wheel',e=>{
+  if(!e.ctrlKey&&!e.metaKey)return
+  e.preventDefault()
+  const p=point(e)
+  magnify(zoom*(Math.exp(-e.deltaY*.01)-1),p.x,p.y)
+ },{passive:false})
+ if(threeD){
+  try{
+   const next=await makeViewer(v)
+   if(!v.isConnected)return
+   viewer=next;viewer.reset(side);viewer.mark(relevant());magnify(0)
+  }catch(err){
+   if(!v.isConnected)return
+   console.warn(err);switchMode(false)
+   $('#viewport').insertAdjacentHTML('afterend','<small>3D unavailable. Showing the interactive diagram.</small>')
+  }
+ }
 }
 function info(keys){
  return keys.map(k=>{const a=anatomy[k];return `<details ${keys.length===1?'open':''}><summary>${a.name}</summary><p>${a.role}</p><p><b>Strength</b> · ${a.train}</p><p><b>Mobility</b> · ${a.mobility}</p></details>`}).join('')

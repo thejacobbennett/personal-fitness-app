@@ -15,3 +15,9 @@ summary{font-weight:bold;cursor:pointer}
 details p{font-size:14px}
 .video{display:flex;align-items:center;justify-content:center;gap:8px;color:white;background:#222724;padding:13px;border-radius:10px;text-decoration:none;font-weight:bold;font-size:14px}
 .video:hover{background:#ba3914}
+#viewport{position:relative;touch-action:none;user-select:none;background:radial-gradient(ellipse,#fff,#eef0ec);cursor:grab}
+#viewport canvas{width:100%;height:100%;display:block}
+.tag{position:absolute;bottom:8px;left:8px;max-width:45%;pointer-events:none;background:#202321ed;color:white;font-size:12px;border-radius:9px;padding:7px 10px}
+.map .tabs{margin:8px 0}.map .tabs button{padding:9px 11px}.map .row{gap:6px}
+.map a{color:inherit}.grid{overflow-anchor:none}
+@media(max-width:400px){.map .tabs button{padding:8px}.map .outline{width:32px;height:32px}}

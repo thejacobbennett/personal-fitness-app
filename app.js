@@ -10,13 +10,13 @@ $('aside').innerHTML=B(I('bookmark'),'go(4)',page===4?'marked':'','Saved exercis
 $('main').innerHTML='<div class="row intro"><div><h1>'+pages[page]+'</h1><p>'+['Explore muscle groups and learn how to train them.','A balanced week of strength, movement and recovery.','Fuel your training and recovery. General guidance for adults.','Practical answers for your next gym visit.','Your bookmarked exercises and stretches.'][page]+'</p></div>'+(page===0?'<label class="search">'+I('search')+'<input type=search placeholder="Search exercises, muscles, pain…" oninput="q=this.value.trim().toLowerCase();results()"></label>':page===1?B(I('user-round')+' Training profile','profile()','outline'):'')+'</div>'
 if(!page){
 $('main').insertAdjacentHTML('beforeend','<div class=grid>'+mapHTML()+'<section id=list></section></div>')
-magnify(0);results()
+mountMap();results()
 }else $('main').insertAdjacentHTML('beforeend',page===1?plan():page===4?'<br>'+ (db.saved.map(card).join('')||'Use the bookmark on any exercise to save it here.'):articles(page===2?food:guides))
 }
 function articles(a){return '<div class=articles>'+a.map(([h,p])=>'<section class=panel><h3>'+h+'</h3><p>'+p+'</p></section>').join('')+'</div>'}
-function choose(g){focusKey='';group=g;zoom=1;go(0);if(innerWidth<=740)$('#list').scrollIntoView()}
+function choose(g){focusKey='';group=g;refreshSelection()}
 function results(){
-const keys=relevant();document.querySelectorAll('[data-key]').forEach(x=>x.classList.toggle('on',keys.includes(x.dataset.key)))
+const keys=relevant();viewer?.mark(keys);document.querySelectorAll('[data-key]').forEach(x=>x.classList.toggle('on',keys.includes(x.dataset.key)))
 let pain=/pain|injur|ankle|hurt|sprain|ache|sore/.test(q)
 let list=moves.filter(m=>(keys.some(k=>anatomy[k].ids.includes(m.id))||(q?Object.values(m).join(' ').toLowerCase().includes(q):group==='All muscles'||(!focusKey&&m.group.includes(group))))&&(gear==='All equipment'||gear===m.gear)&&(!tab||(tab===2)===(m.type==='Stretch')))
 if(!q&&focusKey){const order=anatomy[focusKey].ids;list.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id))}
