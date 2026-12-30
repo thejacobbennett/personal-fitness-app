@@ -9,4 +9,4 @@ Photos from https://github.com/yuhonas/free-exercise-db (Unlicense). Anatomy and
 
 Serve the app over HTTP for 3D. Opening index.html directly uses the diagram. Run npm run build after editing viewer.js. Run node touch-test.cjs and node map-test.cjs against localhost:3000 to check touch interactions and the diagram.
 
-The 3D view uses an unmodified adult male teaching model from [Écorché](https://github.com/Charleeh/ecorche) under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). See [attribution](ATTRIBUTION.md). Shared mesh adaptations must retain the license. The figure is for education and cannot diagnose injuries.
+The interactive view uses two stylized adult figures based on CC0 MakeHuman assets. Muscle highlights indicate approximate training regions. See [credits](ATTRIBUTION.md).

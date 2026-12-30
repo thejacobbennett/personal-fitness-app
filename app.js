@@ -31,8 +31,8 @@ function detail(id){
 let m=moves[id]
 show(m.name,`<p>${m.group} · ${m.gear} · ${m.type}</p><div class=pair><img src="photos/${id}0.jpg" alt="Starting position"><img src="photos/${id}1.jpg" alt="Second position"></div>${video(id)}<h3>Set up</h3><p>${m.setup}</p><h3>Movement</h3><p>${m.cue}</p><h3>Start here</h3><p>${m.type==='Stretch'?'Hold gently for 15–30 seconds. Never bounce.':gentle()?'Try one light set of 5–8 with support. Ask for help with transfers.':'Try 1–2 sets of 8–12 smooth reps. Rest 1–2 minutes between sets. Finish with three good reps left.'} Breathe steadily and stop if you feel pain.</p><small>Photos · Free Exercise DB</small>`)
 }
-function profile(){show('Training profile','<p>Personalize the weekly plan. For adults, stored in this browser only.</p>'+[['Age range','age','18–34','35–49','50–64','65+','Prefer not to say'],['Training comfort','level','Learning','Gentle','Experienced'],['Main goal','goal','Balanced fitness','Build muscle','Endurance']].map(([h,k,...a])=>'<label>'+h+'<select id='+k+'>'+options(a,db[k])+'</select></label>').join('')+B('Save and view plan','saveProfile()','primary'))}
-function saveProfile(){for(let k of ['age','level','goal'])db[k]=$('#'+k).value;save();modal.close();go(1)}
+function profile(){show('Training profile','<p>Personalize the weekly plan. For adults, stored in this browser only.</p>'+[['Body map figure','figure','Male','Female'],['Age range','age','18–34','35–49','50–64','65+','Prefer not to say'],['Training comfort','level','Learning','Gentle','Experienced'],['Main goal','goal','Balanced fitness','Build muscle','Endurance']].map(([h,k,...a])=>'<label>'+h+'<select id='+k+'>'+options(a,db[k])+'</select></label>').join('')+B('Save and view plan','saveProfile()','primary'))}
+function saveProfile(){for(let k of ['age','level','goal','figure'])db[k]=$('#'+k).value;save();modal.close();go(1)}
 function plan(){
 if(!db.age)return '<br><section class=panel><h2>Make this week yours</h2><p>Choose your age range, training comfort and goal to get started.</p><br>'+B('Set up my profile','profile()','primary')+'</section>'
 let light=gentle(),minutes=light?10:db.goal==='Endurance'?35:20

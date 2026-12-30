@@ -32,13 +32,13 @@ const labels=[
 let side=0,zoom=1,focusKey='chest'
 function mapHTML(){
  return `<section class="panel map"><div class=row><h2>Muscle map</h2>${B(I('rotate-ccw')+' Reset',"resetMap()")}</div>
- <div class=row><div class=tabs>${B('3D body','switchMode(true)',threeD?'active':'')}${B('Diagram','switchMode(false)',threeD?'':'active')}</div></div>
+ <div class=row><div class=tabs>${B('3D body','switchMode(true)',threeD?'active':'')}${B('Diagram','switchMode(false)',threeD?'':'active')}</div>${threeD?'<select id=sex aria-label="Body map figure" onchange="setFigure(this.value)">'+options(['Male','Female'],db.figure)+'</select>':''}</div>
  <div class=row><div class=tabs>${['Front','Back'].map((n,i)=>B(n,'flip('+i+')',!threeD&&side===i?'active':'')).join('')}</div>
  <div class=row>${B('−','magnify(-.5)','outline','Zoom out')}<small id=scale></small>${B('+','magnify(.5)','outline','Zoom in')}</div></div>
  <div id=viewport tabindex=0 aria-label="Interactive muscle map">${threeD?'<p>Loading 3D anatomy…</p>':`<svg id=figure viewBox="-310 50 1344 1344">
  ${bodies[side].map(({slug,path})=>`<g transform="translate(${-724*side} 0)" ${anatomy[slug]?`class="muscle" data-key="${slug}" onclick="selectPart('${slug}')"><title>${anatomy[slug].name}</title>`:'>'}${Object.values(path).flat().map(d=>'<path d="'+d+'"/>').join('')}</g>`).join('')}
  ${Object.entries(labels[side]).map(([k,[dx,y,x,t]])=>`<g class="callout" data-key="${k}" onclick="selectPart('${k}')" tabindex="0" role="button" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.onclick()}"><path d="M${362+dx} ${y} L${x} ${t}"/><circle cx="${x}" cy="${t}" r="9"/><text x="${362+dx+Math.sign(dx)*14}" y="${y+14}" text-anchor="${dx<0?'end':'start'}">${anatomy[k].name}</text></g>`).join('')}
- </svg>`}</div><small>${threeD?'Drag to rotate · Pinch to zoom · Two fingers to pan<br><a href="ATTRIBUTION.md" target="_blank">Écorché · Model credits</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0</a>':'Tap a label or muscle · Pinch to zoom · Drag to pan'}</small>
+ </svg>`}</div><small>${threeD?'Drag sideways to rotate · Pinch to zoom · Two fingers to pan<br><a href="ATTRIBUTION.md" target="_blank">MakeHuman · Model credits</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank">CC0</a>':'Tap a label or muscle · Pinch to zoom · Drag to pan'}</small>
  <select aria-label="Muscle group" onchange="choose(this.value)">${options(['All muscles',...new Set(Object.values(groups))],group)}</select></section>`
 }
 
@@ -103,7 +103,7 @@ async function mountMap(){
    const b=pair()
    if(a.d>.001)magnify(zoom*(b.d/a.d-1),a.x,a.y,b.x-a.x,b.y-a.y)
   }else if(points.size===1){
-   if(threeD&&!e.shiftKey)viewer?.rotate(p.x-old.x,old.y-p.y)
+   if(threeD&&!e.shiftKey)viewer?.rotate(p.x-old.x)
    else magnify(0,0,0,p.x-old.x,p.y-old.y)
   }
  }
@@ -138,3 +138,5 @@ function info(keys){
 function relevant(){
  return Object.keys(anatomy).filter(k=>q?anatomy[k].name.toLowerCase().includes(q):focusKey?k===focusKey:groups[k]===group)
 }
+
+function setFigure(value){db.figure=value;save();switchMode(true)}

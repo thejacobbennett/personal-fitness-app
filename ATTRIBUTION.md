@@ -1,3 +1,9 @@
+# Current viewer
+
+The male and female figures use [MakeHuman](https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data) CC0 base geometry and macrodetail targets. The figures have been posed and styled for this application. The previous Écorché model is no longer rendered.
+
+# Legacy asset
+
 Écorché (https://github.com/Charleeh/ecorche), CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Based on BodyParts3D, © The Database Center for Life Science, CC BY 4.0, and Z-Anatomy by Gauthier Kervyn, CC BY-SA 4.0. Formwise distributes the original model unchanged as body.glb. The upstream attribution follows.
 
 # Attribution
