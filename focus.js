@@ -32,7 +32,7 @@ function tapRegion(key,y,back){
   lastHit=null
   selectPart(key,resolveFocus(key,y,back))
  }else{
-  choose(groups[key])
+  selectPart(key)
   lastHit={key,time:performance.now()}
  }
 }
@@ -42,9 +42,10 @@ function tapDrawing(event,key){
 }
 function focusOptions(){
  if(q||group==='All muscles')return ''
- const keys=Object.keys(anatomy).filter(k=>groups[k]===group)
+ if(focusKey&&!focuses[focusKey])return ''
+ const keys=focusKey?[focusKey]:Object.keys(anatomy).filter(k=>groups[k]===group)
  const button=(label,action,on)=>B(label,action,on?'active':'')
- let html=button('All '+group.toLowerCase(),'choose(group)',!focusKey||(!emphasis&&keys.length===1))
+ let html=focusKey?button('All '+anatomy[focusKey].name.toLowerCase(),'selectPart(focusKey)',!emphasis):button('All '+group.toLowerCase(),'choose(group)',true)
  for(const key of keys){
   if(keys.length>1)html+=button(anatomy[key].name,"selectPart('"+key+"')",focusKey===key&&!emphasis)
   for(const [i,f] of (focuses[key]||[]).entries()){
@@ -56,4 +57,19 @@ function focusOptions(){
 function absBand(){
  if(q||focusKey!=='abs')return ''
  return emphasis===focuses.abs[0]?'upper':emphasis===focuses.abs[1]?'lower':''
+}
+
+function muscleChoices(){
+ return ['All muscles',...new Set(Object.values(groups)),...Object.keys(anatomy).filter(hasSiblings).map(k=>anatomy[k].name)]
+}
+function hasSiblings(key){
+ return Object.values(groups).filter(g=>g===groups[key]).length>1
+}
+function selectedMuscle(){
+ return focusKey&&hasSiblings(focusKey)?anatomy[focusKey].name:group
+}
+function chooseMuscle(value){
+ const key=Object.keys(anatomy).find(k=>hasSiblings(k)&&anatomy[k].name===value)
+ if(key)selectPart(key)
+ else choose(value)
 }

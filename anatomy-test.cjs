@@ -28,7 +28,7 @@ const assert=require('node:assert/strict')
       for(let j=0;j<8;j++){
        const a=x+r*Math.cos(j*Math.PI/4),c=y+r*Math.sin(j*Math.PI/4)
        if(viewer.regionAt(a,c)===key){
-        viewer.pick(a,c);viewer.pick(a,c)
+        viewer.pick(a,c)
         hits[key]=[+a.toFixed(2),+c.toFixed(2),focusKey===key];break
        }
       }

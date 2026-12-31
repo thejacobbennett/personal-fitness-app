@@ -25,7 +25,7 @@ try{
  await Promise.all([fire('touchStart',spot),fire('touchEnd'),fire('touchStart',spot),fire('touchEnd')])
  const selections=await p.evaluate(()=>window.selections)
  console.log(selections)
- assert.match(selections[0],/^Core/)
+ assert.match(selections[0],/^Abdominals/)
  assert.match(selections[1],/^Lower abs/)
  assert.match(await p.locator('.open').first().innerText(),/hip raise/)
  const before=await p.evaluate(()=>scrollY)
