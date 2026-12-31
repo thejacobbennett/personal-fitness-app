@@ -42,7 +42,7 @@ function mapHTML(){
  <div id=viewport tabindex=0 aria-label="Interactive muscle map">${threeD?'<p>Loading 3D anatomy…</p>':`<svg id=figure viewBox="-310 50 1344 1344">
  ${diagramArt(side)}
  ${Object.entries(diagramLabels(side)).map(([k,[dx,y,x,t]])=>`<g class="callout" data-key="${k}" onclick="selectPart('${k}')" tabindex="0" role="button" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.onclick()}"><path d="M${362+dx} ${y} L${x} ${t}"/><circle cx="${x}" cy="${t}" r="9"/><text x="${362+dx+Math.sign(dx)*14}" y="${y+14}" text-anchor="${dx<0?'end':'start'}">${anatomy[k].name}</text></g>`).join('')}
- </svg>`}</div><small>${threeD?'Drag sideways to rotate · Pinch to zoom · Two fingers to pan<br>Highlights show approximate muscle regions beneath the surface.<br><a href="LICENSES" target="_blank">Diagram credits</a>':'Tap a label or muscle · Pinch to zoom · Drag to pan'}</small>
+ </svg>`}</div><small>${threeD?'Drag sideways to rotate · Pinch to zoom · Drag two fingers to pan<br>Highlights show approximate muscle regions beneath the surface.<br><a href="LICENSES" target="_blank">Diagram credits</a>':'Tap a label or muscle · Pinch to zoom · Drag two fingers to pan'}</small>
  <select aria-label="Muscle group" onchange="choose(this.value)">${options(['All muscles',...new Set(Object.values(groups))],group)}</select></section>`
 }
 
@@ -80,7 +80,31 @@ async function mountMap(){
  viewer=null
  magnify(0)
  const points=new Map()
- let start,moved=false
+ let start,moved=false,multi=false,previous=null,span=0
+ // Read both fingers from the same touch frame. Separate pointer moves
+ // otherwise look like alternating pinch and spread during a parallel drag.
+ function syncTouches(e){
+  const touches=e.targetTouches
+  if(touches.length>=2){multi=true;moved=true}
+  if(!multi)return
+  if(e.cancelable)e.preventDefault()
+  if(touches.length===2){
+   const a=point(touches[0]),b=point(touches[1])
+   const x=(a.x+b.x)/2,y=(a.y+b.y)/2,d=Math.hypot(a.x-b.x,a.y-b.y)
+   if(previous&&span>.001){
+    // Ignore tiny changes in finger spacing while panning.
+    const pinch=Math.abs(d-span)*v.clientWidth/2>4
+    magnify(pinch?zoom*(d/span-1):0,previous.x,previous.y,x-previous.x,y-previous.y)
+    if(pinch)span=d
+   }else span=d
+   previous={x,y}
+  }else previous=null
+  if(!touches.length){multi=false;points.clear()}
+ }
+ if('ontouchstart' in window||navigator.maxTouchPoints){
+  for(const type of ['touchstart','touchmove','touchend','touchcancel'])
+   v.addEventListener(type,syncTouches,{passive:false})
+ }
  function pair(){
   const [a,b]=points.values()
   return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)}
@@ -96,6 +120,7 @@ async function mountMap(){
   if(threeD)v.setPointerCapture(e.pointerId)
  }
  v.onpointermove=e=>{
+  if(multi&&e.pointerType==="touch")return
   const old=points.get(e.pointerId)
   if(!old)return
   const a=points.size===2?pair():null,p=point(e)
