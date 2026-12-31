@@ -14,7 +14,7 @@ const focuses={
  adductors:[['Hip adduction',[90,91,92,112,93]],['Compound lifts',[12,73,74,76]]],
  neck:[['Stability',[100,101,109]],['Range of motion',[99,102,108]]]
 }
-let emphasis=null,lastHit=null
+let emphasis=null
 function resolveFocus(key,y,back){
  const choices=focuses[key]
  if(!choices)return null
@@ -26,15 +26,9 @@ function resolveFocus(key,y,back){
  return choices[0]
 }
 function tapRegion(key,y,back){
- const now=performance.now()
- const twice=lastHit&&lastHit.key===key&&now-lastHit.time<=500
- if(twice){
-  lastHit=null
-  selectPart(key,resolveFocus(key,y,back))
- }else{
-  selectPart(key)
-  lastHit={key,time:performance.now()}
- }
+ const selected=relevant()
+ const alreadySelected=selected.length===1&&selected[0]===key
+ selectPart(key,alreadySelected?resolveFocus(key,y,back):null)
 }
 function tapDrawing(event,key){
  const local=new DOMPoint(event.clientX,event.clientY).matrixTransform(event.currentTarget.getScreenCTM().inverse())

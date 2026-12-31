@@ -42,7 +42,7 @@ function mapHTML(){
  <div id=viewport tabindex=0 aria-label="Interactive muscle map">${threeD?'<p>Loading 3D anatomy…</p>':`<svg id=figure viewBox="-310 50 1344 1344"><defs>${['upper','lower'].map(b=>`<linearGradient gradientUnits="userSpaceOnUse" id="${b}" x1="0" x2="0" y1="539" y2="541"><stop stop-color="${b==='upper'?'#ff5b32':'#c3c6c2'}"/><stop offset="1" stop-color="${b==='lower'?'#ff5b32':'#c3c6c2'}"/></linearGradient>`).join('')}</defs>
  ${diagramArt(side)}
  ${Object.entries(diagramLabels(side)).map(([k,[dx,y,x,t]])=>`<g class="callout" data-key="${k}" onclick="tapRegion('${k}',${t},side)" tabindex="0" role="button" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.onclick()}"><path d="M${362+dx} ${y} L${x} ${t}"/><circle cx="${x}" cy="${t}" r="9"/><text x="${362+dx+Math.sign(dx)*14}" y="${y+14}" text-anchor="${dx<0?'end':'start'}">${anatomy[k].name}</text></g>`).join('')}
- </svg>`}</div><small>Tap a muscle to see its exercises. Double-tap for a narrower focus where available.<br>${threeD?'Drag sideways to rotate or vertically to reposition. Pinch to zoom and drag two fingers to pan.<br>Highlights show approximate muscle regions beneath the surface.<br><a href="LICENSES" target="_blank">Diagram credits</a>':'Tap a label or muscle · Pinch to zoom · Drag two fingers to pan'}</small>
+ </svg>`}</div><small>Tap a muscle to see its exercises. Tap the selected muscle again to narrow the focus where available.<br>${threeD?'Drag sideways to rotate or vertically to reposition. Pinch to zoom and drag two fingers to pan.<br>Highlights show approximate muscle regions beneath the surface.<br><a href="LICENSES" target="_blank">Diagram credits</a>':'Tap a label or muscle · Pinch to zoom · Drag two fingers to pan'}</small>
  <select aria-label="Muscle group" onchange="chooseMuscle(this.value)">${options(muscleChoices(),selectedMuscle())}</select></section>`
 }
 
@@ -58,7 +58,7 @@ function flip(n){
  if(threeD){viewer?.reset(n);magnify(0);return}
  $('.map').outerHTML=mapHTML();mountMap();results()
 }
-function selectPart(k,f=null){lastHit=null;emphasis=f;focusKey=k;group=groups[k];refreshSelection()}
+function selectPart(k,f=null){emphasis=f;focusKey=k;group=groups[k];refreshSelection()}
 function refreshSelection(){
  q='';$('input').value='';gear='All equipment';tab=0
  $('.map select[aria-label="Muscle group"]').value=selectedMuscle()
@@ -127,7 +127,6 @@ async function mountMap(){
   points.set(e.pointerId,p)
   if(Math.hypot(start.x-p.x,start.y-p.y)>.025)moved=true
   if(!moved)return
-  lastHit=null
   v.setPointerCapture(e.pointerId)
   if(a){
    const b=pair()

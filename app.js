@@ -25,7 +25,7 @@ mountMap();results()
 }else $('main').insertAdjacentHTML('beforeend',page===1?plan():page===4?'<br>'+ (db.saved.map(card).join('')||'Use the bookmark on any exercise to save it here.'):articles(page===2?food:guides))
 }
 function articles(a){return '<div class=articles>'+a.map(([h,p])=>'<section class=panel><h3>'+h+'</h3><p>'+p+'</p></section>').join('')+'</div>'}
-function choose(g){emphasis=null;lastHit=null;focusKey='';group=g;refreshSelection()}
+function choose(g){emphasis=null;focusKey='';group=g;refreshSelection()}
 function results(){
 const keys=relevant()
 const band=absBand()

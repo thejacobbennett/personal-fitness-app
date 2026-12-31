@@ -22,7 +22,9 @@ try{
   const original=window.tapRegion
   window.tapRegion=(...args)=>{original(...args);window.selections.push(document.querySelector('#list h2').innerText)}
  })
- await Promise.all([fire('touchStart',spot),fire('touchEnd'),fire('touchStart',spot),fire('touchEnd')])
+ await fire('touchStart',spot);await fire('touchEnd')
+ await p.waitForTimeout(800)
+ await fire('touchStart',spot);await fire('touchEnd')
  const selections=await p.evaluate(()=>window.selections)
  console.log(selections)
  assert.match(selections[0],/^Abdominals/)
@@ -35,7 +37,8 @@ try{
  await p.getByRole('button',{name:'Upper abs',exact:true}).click()
  assert.match(await p.locator('.open').first().innerText(),/Floor crunch/)
  await p.getByRole('button',{name:'Diagram',exact:true}).click()
- await p.locator('.callout[data-key=abs] text').dblclick()
+ await p.selectOption('[aria-label="Muscle group"]','Abdominals')
+ await p.locator('.callout[data-key=abs] text').click()
  assert.match(await p.innerText('#list h2'),/Upper abs/)
  console.log('Focus checks passed')
 }finally{await browser.close()}
