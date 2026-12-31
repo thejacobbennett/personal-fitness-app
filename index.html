@@ -1,6 +1,14 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Formwise • Fitness guide</title>
-<script>document.documentElement.classList.toggle("dark",localStorage.formwiseTheme==="dark")</script>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Formstead · Strength starts with understanding</title>
+<link rel="icon" href="formstead.svg" type="image/svg+xml">
+<meta name="description" content="Explore a 3D muscle map, learn proper form with 115 guided movements and plan your week with Formstead.">
+<script>
+// Preserve existing profiles, saved exercises, history and theme on this origin.
+for(const suffix of ['', 'Theme']){
+ const old=localStorage.getItem('formwise'+suffix)
+ if(old!==null&&localStorage.getItem('formstead'+suffix)===null)localStorage.setItem('formstead'+suffix,old)
+}
+document.documentElement.classList.toggle("dark",localStorage.formsteadTheme==="dark")</script>
 <link rel=stylesheet href=style.css>
-<header><div><strong><i></i>Formwise</strong><nav></nav><aside></aside></div></header>
+<header><div><strong><img width="36" height="36" src="formstead.svg" alt="">Formstead</strong><nav></nav><aside></aside></div></header>
 <main></main><dialog></dialog>
 <script src=assets.js></script><script src=data.js></script><script src=anatomy.js></script><script src=female-art.js></script><script src=focus.js></script><script src=diagram.js></script><script src=library.js></script><script src=viewer.min.js></script><script src=app.js></script></html>

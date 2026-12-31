@@ -1,8 +1,10 @@
-# Formwise
+# Formstead
+
+**Strength starts with understanding.**
 
 **[Open the live app](https://2694519cff788191a805ef9568ec85d9--3000--preview.chatgpt.site/)** · Private Cloud preview for the workspace owner · [Run locally](#run-locally)
 
-Formwise helps you learn what to train, how to use unfamiliar gym equipment, and how to fit strength, cardio, and recovery into your week. Pick a muscle on the interactive map to explore **115 exercises, stretches, and mobility drills** across **17 muscle regions**.
+Formstead helps you learn what to train, how to use unfamiliar gym equipment, and how to fit strength, cardio, and recovery into your week. Pick a muscle on the interactive map to explore **115 exercises, stretches, and mobility drills** across **17 muscle regions**.
 
 ![Desktop in light mode with the chest selected on the 3D figure and matching exercises alongside it](docs/screenshots/desktop-light.png)
 

@@ -8,7 +8,7 @@ The viewer uses the hand meshes from these figures. The male and female figures 
 
 # Legacy asset
 
-Écorché (https://github.com/Charleeh/ecorche), CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Based on BodyParts3D, © The Database Center for Life Science, CC BY 4.0, and Z-Anatomy by Gauthier Kervyn, CC BY-SA 4.0. Formwise distributes the original model unchanged as body.glb. The upstream attribution follows.
+Écorché (https://github.com/Charleeh/ecorche), CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Based on BodyParts3D, © The Database Center for Life Science, CC BY 4.0, and Z-Anatomy by Gauthier Kervyn, CC BY-SA 4.0. Formstead distributes the original model unchanged as body.glb. The upstream attribution follows.
 
 # Attribution
 

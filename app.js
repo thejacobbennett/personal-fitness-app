@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s), I=k=>icons[k]||'', B=(label,action,cls='',title='')=>`<button class="${cls}" onclick="${action}" ${title?'aria-label="'+title+'" title="'+title+'"':''}>${label}</button>`,options=(a,v)=>a.map(x=>'<option '+(v===x?'selected':'')+'>'+x+'</option>').join('')
-let page=0,group='Chest',tab=0,q='',gear='All equipment',modal=$('dialog'),db=JSON.parse(localStorage.formwise||'{"saved":[],"log":[]}')
+let page=0,group='Chest',tab=0,q='',gear='All equipment',modal=$('dialog'),db=JSON.parse(localStorage.formstead||'{"saved":[],"log":[]}')
 db.figure??='Male'
 function themeButton(){
  const dark=document.documentElement.classList.contains('dark')
@@ -7,11 +7,11 @@ function themeButton(){
  return B('<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none">'+path+'</svg>','toggleTheme()','theme','Switch to '+(dark?'light':'dark')+' mode')
 }
 function toggleTheme(){
- localStorage.formwiseTheme=document.documentElement.classList.toggle('dark')?'dark':'light'
+ localStorage.formsteadTheme=document.documentElement.classList.toggle('dark')?'dark':'light'
  $('.theme').outerHTML=themeButton()
  $('.theme').focus({preventScroll:true})
 }
-function save(){localStorage.formwise=JSON.stringify(db)}
+function save(){localStorage.formstead=JSON.stringify(db)}
 const gentle=()=>db.level==='Gentle'||(db.age==='65+'&&db.level!=='Experienced')
 const pages=['Exercise library','My plan','Nutrition','Guides','Saved exercises']
 function go(n){page=n;q='';tab=0;gear='All equipment';render();scrollTo(0,0)}

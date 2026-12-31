@@ -28,6 +28,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  await p.screenshot({path:'/tmp/dark-mobile.png'})
  assert.equal(await p.evaluate(()=>document.body.scrollWidth),375)
  await p.click('.theme')
- assert.equal(await p.evaluate(()=>localStorage.formwiseTheme),'light')
+ assert.equal(await p.evaluate(()=>localStorage.formsteadTheme),'light')
  }finally{await browser.close()}
 })()
