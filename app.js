@@ -25,14 +25,18 @@ mountMap();results()
 }else $('main').insertAdjacentHTML('beforeend',page===1?plan():page===4?'<br>'+ (db.saved.map(card).join('')||'Use the bookmark on any exercise to save it here.'):articles(page===2?food:guides))
 }
 function articles(a){return '<div class=articles>'+a.map(([h,p])=>'<section class=panel><h3>'+h+'</h3><p>'+p+'</p></section>').join('')+'</div>'}
-function choose(g){focusKey='';group=g;refreshSelection()}
+function choose(g){emphasis=null;lastHit=null;focusKey='';group=g;refreshSelection()}
 function results(){
-const keys=relevant();viewer?.mark(keys);document.querySelectorAll('[data-key]').forEach(x=>x.classList.toggle('on',keys.includes(x.dataset.key)))
+const keys=relevant()
+const band=absBand()
+const svg=$('#figure')
+if(svg)svg.dataset.band=band
+viewer?.mark(keys);document.querySelectorAll('[data-key]').forEach(x=>x.classList.toggle('on',keys.includes(x.dataset.key)))
 let pain=/pain|injur|hurt|sprain|ache|sore/.test(q)||q==='ankle'
-let list=moves.filter(m=>(keys.some(k=>anatomy[k].ids.includes(m.id))||(q?Object.values(m).join(' ').toLowerCase().includes(q):group==='All muscles'||(!focusKey&&m.group.includes(group))))&&(gear==='All equipment'||gear===m.gear)&&(!tab||tab===(m.type==='Stretch'?2:m.type==='Mobility'?3:1)))
-if(!q&&focusKey){const order=anatomy[focusKey].ids;list.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id))}
+let list=moves.filter(m=>(q||!emphasis||emphasis[1].includes(m.id))&&(keys.some(k=>anatomy[k].ids.includes(m.id))||(q?Object.values(m).join(' ').toLowerCase().includes(q):group==='All muscles'||(!focusKey&&m.group.includes(group))))&&(gear==='All equipment'||gear===m.gear)&&(!tab||tab===(m.type==='Stretch'?2:m.type==='Mobility'?3:1)))
+if(!q&&focusKey){const order=emphasis?.[1]||anatomy[focusKey].ids;list.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id))}
 let related=q?[...guides,...food].filter(a=>a.join(' ').toLowerCase().includes(q)):[]
-$('#list').innerHTML=pain?articles(/ankle|sprain/.test(q)?guides.slice(-2):guides.slice(-1)):`<div class=row><h2>${q?'Search results':focusKey?anatomy[focusKey].name:group} <span class=count>${list.length} related</span></h2>${B(I('sliders-horizontal')+(gear==='All equipment'?'Filters':gear),'filterDialog()','outline')}</div>${info(keys)}<div class=tabs>${['All','Strength','Stretches','Mobility'].map((x,i)=>B(x,'tab='+i+';results()',i===tab?'active':'')).join('')}</div>${list.map(m=>card(m.id)).join('')||(!related.length?'<p>No matches. Try another term or reset filters.</p>':'')}${articles(related)}`
+$('#list').innerHTML=pain?articles(/ankle|sprain/.test(q)?guides.slice(-2):guides.slice(-1)):`<div class=row><h2>${q?'Search results':emphasis?emphasis[0]:focusKey?anatomy[focusKey].name:group} <span class=count>${list.length} related</span></h2>${B(I('sliders-horizontal')+(gear==='All equipment'?'Filters':gear),'filterDialog()','outline')}</div>${focusOptions()}<div class=tabs>${['All','Strength','Stretches','Mobility'].map((x,i)=>B(x,'tab='+i+';results()',i===tab?'active':'')).join('')}</div>${info(keys)}<br>${list.map(m=>card(m.id)).join('')||(!related.length?'<p>No matches. Try another term or reset filters.</p>':'')}${articles(related)}`
 }
 function card(id){let m=moves[id];return '<div class=card>'+B(`${thumb(m)}<span>${m.name}<small>${m.gear} &nbsp;·&nbsp; ${dose(m)}</small><em class="${m.type.toLowerCase()}">${m.type}</em></span>`,'detail('+id+')','open')+B(I('bookmark'),'toggle('+id+')',db.saved.includes(id)?'marked':'',db.saved.includes(id)?'Remove bookmark':'Save exercise')+'</div>'}
 function toggle(id){db.saved=db.saved.includes(id)?db.saved.filter(x=>x!==id):[...db.saved,id];save();if(!page)results();else render()}

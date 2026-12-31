@@ -39,10 +39,10 @@ function mapHTML(){
  <div class=row><div class=tabs>${B('3D body','switchMode(true)',threeD?'active':'')}${B('Diagram','switchMode(false)',threeD?'':'active')}</div>${'<select id=sex aria-label="Body map figure" onchange="setFigure(this.value)">'+options(['Male','Female'],db.figure)+'</select>'}</div>
  <div class=row><div class=tabs>${['Front','Back'].map((n,i)=>B(n,'flip('+i+')',!threeD&&side===i?'active':'')).join('')}</div>
  <div class=row>${B('−','magnify(-.5)','outline','Zoom out')}<small id=scale></small>${B('+','magnify(.5)','outline','Zoom in')}</div></div>
- <div id=viewport tabindex=0 aria-label="Interactive muscle map">${threeD?'<p>Loading 3D anatomy…</p>':`<svg id=figure viewBox="-310 50 1344 1344">
+ <div id=viewport tabindex=0 aria-label="Interactive muscle map">${threeD?'<p>Loading 3D anatomy…</p>':`<svg id=figure viewBox="-310 50 1344 1344"><defs>${['upper','lower'].map(b=>`<linearGradient gradientUnits="userSpaceOnUse" id="${b}" x1="0" x2="0" y1="539" y2="541"><stop stop-color="${b==='upper'?'#ff5b32':'#c3c6c2'}"/><stop offset="1" stop-color="${b==='lower'?'#ff5b32':'#c3c6c2'}"/></linearGradient>`).join('')}</defs>
  ${diagramArt(side)}
- ${Object.entries(diagramLabels(side)).map(([k,[dx,y,x,t]])=>`<g class="callout" data-key="${k}" onclick="selectPart('${k}')" tabindex="0" role="button" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.onclick()}"><path d="M${362+dx} ${y} L${x} ${t}"/><circle cx="${x}" cy="${t}" r="9"/><text x="${362+dx+Math.sign(dx)*14}" y="${y+14}" text-anchor="${dx<0?'end':'start'}">${anatomy[k].name}</text></g>`).join('')}
- </svg>`}</div><small>${threeD?'Drag sideways to rotate · Pinch to zoom · Drag two fingers to pan<br>Highlights show approximate muscle regions beneath the surface.<br><a href="LICENSES" target="_blank">Diagram credits</a>':'Tap a label or muscle · Pinch to zoom · Drag two fingers to pan'}</small>
+ ${Object.entries(diagramLabels(side)).map(([k,[dx,y,x,t]])=>`<g class="callout" data-key="${k}" onclick="tapRegion('${k}',${t},side)" tabindex="0" role="button" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.onclick()}"><path d="M${362+dx} ${y} L${x} ${t}"/><circle cx="${x}" cy="${t}" r="9"/><text x="${362+dx+Math.sign(dx)*14}" y="${y+14}" text-anchor="${dx<0?'end':'start'}">${anatomy[k].name}</text></g>`).join('')}
+ </svg>`}</div><small>Tap a muscle for its group. Tap it twice quickly to narrow the focus.<br>${threeD?'Drag sideways to rotate or vertically to reposition. Pinch to zoom and drag two fingers to pan.<br>Highlights show approximate muscle regions beneath the surface.<br><a href="LICENSES" target="_blank">Diagram credits</a>':'Tap a label or muscle · Pinch to zoom · Drag two fingers to pan'}</small>
  <select aria-label="Muscle group" onchange="choose(this.value)">${options(['All muscles',...new Set(Object.values(groups))],group)}</select></section>`
 }
 
@@ -58,7 +58,7 @@ function flip(n){
  if(threeD){viewer?.reset(n);magnify(0);return}
  $('.map').outerHTML=mapHTML();mountMap();results()
 }
-function selectPart(k){focusKey=k;group=groups[k];refreshSelection()}
+function selectPart(k,f=null){lastHit=null;emphasis=f;focusKey=k;group=groups[k];refreshSelection()}
 function refreshSelection(){
  q='';$('input').value='';gear='All equipment';tab=0
  $('.map select[aria-label="Muscle group"]').value=group
@@ -80,7 +80,7 @@ async function mountMap(){
  viewer=null
  magnify(0)
  const points=new Map()
- let start,moved=false,multi=false,previous=null,span=0
+ let axis,start,moved=false,multi=false,previous=null,span=0
  // Read both fingers from the same touch frame. Separate pointer moves
  // otherwise look like alternating pinch and spread during a parallel drag.
  function syncTouches(e){
@@ -114,7 +114,7 @@ async function mountMap(){
   return {x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height}
  }
  v.onpointerdown=e=>{
-  if(!points.size){start=point(e);moved=false}
+  if(!points.size){start=point(e);moved=false;axis=null}
   else moved=true
   points.set(e.pointerId,point(e))
   if(threeD)v.setPointerCapture(e.pointerId)
@@ -127,12 +127,17 @@ async function mountMap(){
   points.set(e.pointerId,p)
   if(Math.hypot(start.x-p.x,start.y-p.y)>.025)moved=true
   if(!moved)return
+  lastHit=null
   v.setPointerCapture(e.pointerId)
   if(a){
    const b=pair()
    if(a.d>.001)magnify(zoom*(b.d/a.d-1),a.x,a.y,b.x-a.x,b.y-a.y)
   }else if(points.size===1){
-   if(threeD&&!e.shiftKey)viewer?.rotate(p.x-old.x)
+   if(threeD&&!e.shiftKey){
+    axis??=Math.abs(p.y-start.y)>Math.abs(p.x-start.x)?'vertical':'horizontal'
+    if(axis==='vertical')magnify(0,0,0,0,p.y-old.y)
+    else viewer?.rotate(p.x-old.x)
+   }
    else magnify(0,0,0,p.x-old.x,p.y-old.y)
   }
  }

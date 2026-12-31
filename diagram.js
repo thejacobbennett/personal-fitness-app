@@ -27,7 +27,7 @@ function diagramArt(side,keys){
  const muscles=parts.map(({slug,path})=>{
   if(female&&['hair','head'].includes(slug))return ''
   const paths=female&&slug==='chest'?`<path d="${femaleChest}"/><path transform="translate(630 0) scale(-1 1)" d="${femaleChest}"/>`:Object.values(path).flat().map(d=>'<path d="'+d+'"/>').join('')
-  const props=keys?'class="'+(keys.includes(slug)?'muscle on':'muscle')+'"':anatomy[slug]?`class="muscle" data-key="${slug}" onclick="selectPart('${slug}')"`:''
+  const props=keys?'class="'+(keys.includes(slug)?'muscle on':'muscle')+'"':anatomy[slug]?`class="muscle" data-key="${slug}" onclick="tapDrawing(event,'${slug}')"`:''
   return `<g ${props}>${anatomy[slug]&&!keys?'<title>'+anatomy[slug].name+'</title>':''}${paths}</g>`
  }).join('')
  return `<g transform="${transform}">${female?head:''}${muscles}</g>`

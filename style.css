@@ -54,3 +54,9 @@ dialog>.mini{width:100%;height:170px;margin:14px 0}
 .dark dialog::backdrop{background:#000b}
 .dark .search:focus-within{border-color:var(--accent)}
 .theme:focus-visible{outline:2px solid #ff6536}
+#figure[data-band=upper] [data-key=abs].muscle{fill:url(#upper)}
+#figure[data-band=lower] [data-key=abs].muscle{fill:url(#lower)}
+#list .focus-options{gap:6px;margin-bottom:10px}
+#list .focus-options button{border:1px solid #89968f55;font-size:13px;padding:7px 11px}
+#list .focus-options .active{background:#ffede6;color:#a63312;border-color:#ff875c}
+.dark #list .focus-options .active{background:#48281d;color:#ffaf90}

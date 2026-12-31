@@ -33,6 +33,12 @@ function artwork(parts,back,female,isArm){
   ctx.translate(-center,0)
   shapes.forEach(({slug,paths},i)=>{
    ctx.fillStyle=keys?(keys.includes(slug)?'#ff5b32':anatomy[slug]?'#c3c6c2':'#dedfdb'):'rgb('+ (i+1)+',0,0)'
+   if(keys&&slug==='abs'&&absBand()){
+    const fill=ctx.createLinearGradient(0,539,0,541)
+    fill.addColorStop(0,absBand()==='upper'?'#ff5b32':'#c3c6c2')
+    fill.addColorStop(1,absBand()==='lower'?'#ff5b32':'#c3c6c2')
+    ctx.fillStyle=fill
+   }
    ctx.strokeStyle='#fafbf9';ctx.lineWidth=3
    for(const path of paths){ctx.fill(path);if(keys)ctx.stroke(path)}
   })
@@ -396,26 +402,28 @@ window.makeViewer=async function(v){
   cam.zoom=z
   const limit=1-1/z
   cam.position.x=T.MathUtils.clamp(cam.position.x+x*shift-dx/z,-limit,limit)
-  cam.position.y=T.MathUtils.clamp(cam.position.y+y*shift-dy/z,-limit,limit)
+  const verticalLimit=Math.max(.28,limit)
+  cam.position.y=T.MathUtils.clamp(cam.position.y+y*shift-dy/z,-verticalLimit,verticalLimit)
   cam.updateProjectionMatrix();draw()
  }
  function rotate(x){
   model.rotation.y+=x*4
   draw()
  }
- function regionAt(x,y){
+ function regionAt(x,y,tap=false){
   const ray=new T.Raycaster()
   model.updateMatrixWorld(true);cam.updateMatrixWorld(true);ray.setFromCamera({x,y},cam)
   const hit=ray.intersectObjects(model.children,false)[0];if(!hit)return
-  return hit.object.pick(hit.uv)
+  const key=hit.object.pick(hit.uv)
+  if(tap&&anatomy[key])tapRegion(key,hit.uv?(1-hit.uv.y)*H:250,hit.object.material===model.maps[1].material||hit.object.material===model.maps[3].material)
+  return key
  }
  function pick(x,y){
-  const key=regionAt(x,y)
-  if(anatomy[key])selectPart(key)
+  regionAt(x,y,true)
  }
  function mark(keys){
-  if(!same(model.keys,keys)){for(const map of model.maps)map.mark(keys);model.keys=keys.slice()}
-  tag.textContent=keys.length===1?anatomy[keys[0]].name:keys.length?'Muscle group':'Tap a muscle'
+  if(!same(model.keys,keys)||model.band!==absBand()){model.band=absBand();for(const map of model.maps)map.mark(keys);model.keys=keys.slice()}
+  tag.textContent=!q&&emphasis?emphasis[0]:keys.length===1?anatomy[keys[0]].name:keys.length?'Muscle group':'Tap a muscle'
   draw()
  }
  reset(false);resize()
