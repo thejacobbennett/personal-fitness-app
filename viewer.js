@@ -186,6 +186,49 @@ function addHead(root,center){
  root.maps.push({mark(keys){neck.color.setHex(keys.includes('neck')?0xff5b32:0xc7cac6)}})
 }
 
+// Leg outline in artwork coordinates: height, inner distance, outer
+// distance and an unused offset. Never use gaps in the muscle ink as bones.
+const maleLeg=[
+ [510,0,93,0],[555,0,92,0],[603,0,97,0],[665,0,109,0],
+ [728,0,119,0],[755,8,121,0],[805,15,121,0],[865,27,114,0],
+ [929,40,101,0],[963,43,99,0],[1005,47,103,0],[1075,40,112,0],
+ [1110,42,111,0],[1170,54,102,0],[1235,61,92,0],[1277,60,91,0]
+]
+const femaleLeg=[
+ [510,0,76,0],[550,0,80,0],[600,0,96,0],[660,0,118,0],
+ [728,0,129,0],[755,7,130,0],[811,14,126,0],[875,23,115,0],
+ [940,32,97,0],[991,36,88,0],[1035,37,86,0],[1100,28,95,0],
+ [1140,25,97,0],[1180,27,93,0],[1260,37,75,0],[1325,39,68,0],[1360,38,67,0]
+]
+function legShape(female,y){
+ const curve=female?femaleLeg:maleLeg
+ const mix=T.MathUtils.smoothstep(y,510,572)*(1-T.MathUtils.smoothstep(y,curve.at(-2)[0],curve.at(-1)[0]))
+ if(!mix)return null
+ const {front,back}=section(curve,y)
+ return {inner:Math.max(front,0),outer:back,mix}
+}
+
+// Use a broad weighted window for the texture, independent of the mesh.
+// Both halves share one sampling frame at the pelvis.
+function inkBounds(rows,y,half){
+ let weight=0,outer=0,inner=0
+ for(let d=-40;d<=40;d++){
+  const spans=rows[y+d]
+  const w=(1-(d/41)**2)**2
+  for(const j of [0,1]){
+   const span=spans[j]
+   if(!span)continue
+   outer+=w*Math.abs(span[j]-W/2)
+   inner+=w*Math.abs(span[1-j]-W/2)
+   weight+=w
+  }
+ }
+ if(!weight)return null
+ const out=outer/weight
+ const inside=inner/weight*T.MathUtils.smoothstep(y,677,783)
+ return [W/2+(half===1?inside:-out),W/2+(half===0?-inside:out)]
+}
+
 // Sweep rounded cross sections between the two silhouettes. The texture on
 // each half follows its own drawing, even when the two poses differ slightly.
 async function figure(female){
@@ -198,7 +241,7 @@ async function figure(female){
   const maps=art.map((parts,i)=>artwork(parts,i,female,isArm))
   root.maps.push(...maps)
   const split=female?674:667
-  const pieces=isArm?[[0,H,0],[0,H,1]]:[[0,split,-1],[split-5,H,0],[split-5,H,1]]
+  const pieces=isArm?[[0,H,0],[0,H,1]]:[[0,split+1,-1],[split,H,0],[split,H,1]]
   for(const [start,end,half] of pieces){
    const rings=[]
    for(let y=start;y<end;y++){
@@ -208,7 +251,7 @@ async function figure(female){
      return half<0?(l&&r?[l[0],r[1]]:null):rows[y][half]
     })
     const valid=spans.filter(Boolean)
-    if(!valid.length)continue
+    if(!valid.length){if(!isArm&&legShape(female,y))rings.push({y,spans,left:W/2,right:W/2});continue}
     const mean=i=>valid.reduce((sum,s)=>sum+s[i],0)/valid.length
     rings.push({y,spans,left:mean(0),right:mean(1)})
    }
@@ -230,12 +273,36 @@ async function figure(female){
       left=W/2-width-fullness
       right=W/2+width+fullness
      }
+     const leg=!isArm&&legShape(female,y)
+     if(leg){
+      left=T.MathUtils.lerp(left,W/2+(half===1?leg.inner:-leg.outer),leg.mix)
+      right=T.MathUtils.lerp(right,W/2+(half===0?-leg.inner:leg.outer),leg.mix)
+     }
      const radius=(right-left)/2
      // Filter discontinuities between adjacent muscle paths.
      const span=near.map(r=>r.spans[back]).filter(Boolean)
      const edge=(k,fallback)=>span.length?span.reduce((s,r)=>s+r[k],0)/span.length:fallback
-     const a=edge(0,left),b=edge(1,right)
-     const blend=T.MathUtils.smoothstep(y,split,split+90)
+     let a=edge(0,left),b=edge(1,right)
+     if(leg){
+      const bounds=inkBounds(map.rows,y,half)
+      if(bounds){
+       a=T.MathUtils.lerp(a,bounds[0],leg.mix)
+       b=T.MathUtils.lerp(b,bounds[1],leg.mix)
+      }
+     }
+     const blend=T.MathUtils.smoothstep(y,split,728)
+     // The peaks of the pelvis and thigh ellipses occur at different
+     // lateral positions. Normalize their blend to preserve profile depth.
+     let profileScale=1
+     if(half>=0&&leg&&blend<1){
+      let peak=0
+      for(let k=0;k<=slices;k++){
+       const angle=k*Math.PI/slices
+       const lateral=(1-Math.cos(angle))/2
+       peak=Math.max(peak,T.MathUtils.lerp(Math.sqrt(1-lateral*lateral),Math.sin(angle),blend))
+      }
+      profileScale=1/peak
+     }
      const profile=female?femaleProfile:maleProfile
      const envelope=section(profile,T.MathUtils.clamp(y,profile[0][0],profile.at(-1)[0]))
      const neck=T.MathUtils.smoothstep(y,profile[0][0],profile[1][0])
@@ -266,7 +333,7 @@ async function figure(female){
       }
       if(!isArm&&half>=0&&blend<1){
        const pelvis=depth*Math.sqrt(Math.max(0,1-((x-W/2)/Math.max(1,Math.abs(half?right-W/2:left-W/2)))**2))
-       thickness=T.MathUtils.lerp(pelvis,thickness,blend)
+       thickness=T.MathUtils.lerp(pelvis,thickness,blend)*profileScale
       }
       // The lateral groove curves from the deltoid toward the elbow.
       const groove=arm?Math.sin(Math.PI*T.MathUtils.smoothstep(fraction,.16,.42))*6:0
@@ -275,7 +342,9 @@ async function figure(female){
       // Sample inside the path at the lateral seam so the stroke doesn't
       // stretch into a broad white stripe when viewed in profile.
       const inset=arm?Math.min(4,(b-a)*.15):Math.min(3,(b-a)*.09)
-      uv.push((a+inset+u*Math.max(0,b-a-2*inset))/W,1-(y+.5)/H)
+      const margin=leg&&half>=0?inset*leg.mix:0
+      const lo=a+inset-(half===1?margin:0),hi=b-inset+(half===0?margin:0)
+      uv.push((lo+u*Math.max(0,hi-lo))/W,1-(y+.5)/H)
       if(i&&j){
        const d=i*(slices+1)+j,c=d-1,b0=d-slices-1,a0=b0-1
        if(back)idx.push(a0,b0,c,c,b0,d)
