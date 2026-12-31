@@ -1,12 +1,23 @@
 const $=s=>document.querySelector(s), I=k=>icons[k]||'', B=(label,action,cls='',title='')=>`<button class="${cls}" onclick="${action}" ${title?'aria-label="'+title+'" title="'+title+'"':''}>${label}</button>`,options=(a,v)=>a.map(x=>'<option '+(v===x?'selected':'')+'>'+x+'</option>').join('')
 let page=0,group='Chest',tab=0,q='',gear='All equipment',modal=$('dialog'),db=JSON.parse(localStorage.formwise||'{"saved":[],"log":[]}')
+db.figure??='Male'
+function themeButton(){
+ const dark=document.documentElement.classList.contains('dark')
+ const path=dark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>':'<path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/>'
+ return B('<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none">'+path+'</svg>','toggleTheme()','theme','Switch to '+(dark?'light':'dark')+' mode')
+}
+function toggleTheme(){
+ localStorage.formwiseTheme=document.documentElement.classList.toggle('dark')?'dark':'light'
+ $('.theme').outerHTML=themeButton()
+ $('.theme').focus({preventScroll:true})
+}
 function save(){localStorage.formwise=JSON.stringify(db)}
 const gentle=()=>db.level==='Gentle'||(db.age==='65+'&&db.level!=='Experienced')
 const pages=['Exercise library','My plan','Nutrition','Guides','Saved exercises']
 function go(n){page=n;q='';tab=0;gear='All equipment';render();scrollTo(0,0)}
 function render(){
 $('nav').innerHTML=pages.slice(0,4).map((n,i)=>B(I(['dumbbell','calendar-days','apple','book-open'][i])+n,'go('+i+')',page===i?'active':'')).join('')
-$('aside').innerHTML=B(I('bookmark'),'go(4)',page===4?'marked':'','Saved exercises')+B(I('user-round'),'profile()','','Training profile')
+$('aside').innerHTML=themeButton()+B(I('bookmark'),'go(4)',page===4?'marked':'','Saved exercises')+B(I('user-round'),'profile()','','Training profile')
 $('main').innerHTML='<div class="row intro"><div><h1>'+pages[page]+'</h1><p>'+['Explore muscle groups and learn how to train them.','A balanced week of strength, movement and recovery.','Fuel your training and recovery. General guidance for adults.','Practical answers for your next gym visit.','Your bookmarked exercises and stretches.'][page]+'</p></div>'+(page===0?'<label class="search">'+I('search')+'<input type=search placeholder="Search exercises, muscles, pain…" oninput="q=this.value.trim().toLowerCase();results()"></label>':page===1?B(I('user-round')+' Training profile','profile()','outline'):'')+'</div>'
 if(!page){
 $('main').insertAdjacentHTML('beforeend','<div class=grid>'+mapHTML()+'<section id=list></section></div>')

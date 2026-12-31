@@ -22,7 +22,7 @@ const {chromium}=require('playwright'),assert=require('node:assert')
  await p.getByRole('button',{name:'Back',exact:true}).click()
  await p.click('.callout[data-key=hamstring] text')
  assert.equal(await p.innerText('summary'),'Hamstrings')
- await p.selectOption('.map select','Arms')
+ await p.selectOption('.map select[aria-label="Muscle group"]','Arms')
  assert.equal(await p.locator('summary').count(),3)
  assert.equal(await p.evaluate(()=>document.body.scrollWidth),width)
  }

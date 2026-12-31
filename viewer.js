@@ -19,7 +19,7 @@ function artwork(parts,back,female,isArm){
  if(female&&!back&&!isArm){
   // Share the smooth chest boundary between the artwork and hit map.
   const chest=shapes.find(s=>s.slug==='chest')
-  const half=new Path2D('M310 332 Q309 322 294 322 C247 318 218 349 215 393 C212 421 254 441 299 431 Q310 428 310 414 Z')
+  const half=new Path2D(femaleChest)
   const other=new Path2D()
   other.addPath(half,new DOMMatrix([-1,0,0,1,630,0]))
   chest.paths=[half,other]

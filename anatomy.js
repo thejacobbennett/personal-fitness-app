@@ -36,12 +36,12 @@ const labels=[
 let side=0,zoom=1,focusKey='chest'
 function mapHTML(){
  return `<section class="panel map"><div class=row><h2>Muscle map</h2>${B(I('rotate-ccw')+' Reset',"resetMap()")}</div>
- <div class=row><div class=tabs>${B('3D body','switchMode(true)',threeD?'active':'')}${B('Diagram','switchMode(false)',threeD?'':'active')}</div>${threeD?'<select id=sex aria-label="Body map figure" onchange="setFigure(this.value)">'+options(['Male','Female'],db.figure)+'</select>':''}</div>
+ <div class=row><div class=tabs>${B('3D body','switchMode(true)',threeD?'active':'')}${B('Diagram','switchMode(false)',threeD?'':'active')}</div>${'<select id=sex aria-label="Body map figure" onchange="setFigure(this.value)">'+options(['Male','Female'],db.figure)+'</select>'}</div>
  <div class=row><div class=tabs>${['Front','Back'].map((n,i)=>B(n,'flip('+i+')',!threeD&&side===i?'active':'')).join('')}</div>
  <div class=row>${B('−','magnify(-.5)','outline','Zoom out')}<small id=scale></small>${B('+','magnify(.5)','outline','Zoom in')}</div></div>
  <div id=viewport tabindex=0 aria-label="Interactive muscle map">${threeD?'<p>Loading 3D anatomy…</p>':`<svg id=figure viewBox="-310 50 1344 1344">
- ${bodies[side].map(({slug,path})=>`<g transform="translate(${-724*side} 0)" ${anatomy[slug]?`class="muscle" data-key="${slug}" onclick="selectPart('${slug}')"><title>${anatomy[slug].name}</title>`:'>'}${Object.values(path).flat().map(d=>'<path d="'+d+'"/>').join('')}</g>`).join('')}
- ${Object.entries(labels[side]).map(([k,[dx,y,x,t]])=>`<g class="callout" data-key="${k}" onclick="selectPart('${k}')" tabindex="0" role="button" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.onclick()}"><path d="M${362+dx} ${y} L${x} ${t}"/><circle cx="${x}" cy="${t}" r="9"/><text x="${362+dx+Math.sign(dx)*14}" y="${y+14}" text-anchor="${dx<0?'end':'start'}">${anatomy[k].name}</text></g>`).join('')}
+ ${diagramArt(side)}
+ ${Object.entries(diagramLabels(side)).map(([k,[dx,y,x,t]])=>`<g class="callout" data-key="${k}" onclick="selectPart('${k}')" tabindex="0" role="button" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.onclick()}"><path d="M${362+dx} ${y} L${x} ${t}"/><circle cx="${x}" cy="${t}" r="9"/><text x="${362+dx+Math.sign(dx)*14}" y="${y+14}" text-anchor="${dx<0?'end':'start'}">${anatomy[k].name}</text></g>`).join('')}
  </svg>`}</div><small>${threeD?'Drag sideways to rotate · Pinch to zoom · Two fingers to pan<br>Highlights show approximate muscle regions beneath the surface.<br><a href="LICENSES" target="_blank">Diagram credits</a>':'Tap a label or muscle · Pinch to zoom · Drag to pan'}</small>
  <select aria-label="Muscle group" onchange="choose(this.value)">${options(['All muscles',...new Set(Object.values(groups))],group)}</select></section>`
 }
@@ -143,4 +143,4 @@ function relevant(){
  return Object.keys(anatomy).filter(k=>q?[anatomy[k].name,groups[k],k].some(n=>n.toLowerCase().includes(q)):focusKey?k===focusKey:groups[k]===group)
 }
 
-function setFigure(value){db.figure=value;save();switchMode(true)}
+function setFigure(value){db.figure=value;save();zoom=1;$('.map').outerHTML=mapHTML();mountMap();results()}

@@ -123,7 +123,5 @@ function coaching(m){
 function thumb(m){
  if(!m.illustrated)return `<img loading="lazy" src="photos/${m.id}0.jpg" alt="">`
  const side=bodies[0].some(p=>p.slug===m.keys[0])?0:1
- const svg=bodies[side].map(({slug,path})=>`<path fill="${m.keys.includes(slug)?'#ff5b32':'#c3c6c2'}" d="${Object.values(path).flat().join(' ')}"/>`).join('')
- return `<svg class="mini" aria-hidden="true" viewBox="${724*side} 0 724 1448">${svg}</svg>`
+ return `<svg class="mini" aria-hidden="true" viewBox="0 0 724 1448">${diagramArt(side,m.keys)}</svg>`
 }
-

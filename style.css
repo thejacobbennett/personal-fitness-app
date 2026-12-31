@@ -29,3 +29,28 @@ dialog>.mini{width:100%;height:170px;margin:14px 0}
 #list .tabs{flex-wrap:wrap}
 @media(max-width:900px){.mini{width:90px;height:86px}}
 @media(max-width:450px){#list .tabs button{padding:8px 10px;font-size:13px}}
+.hair{fill:#a8afa9}
+.mini{fill:#dedfdb;stroke:#fff;stroke-width:4}
+.mini .muscle{cursor:inherit;pointer-events:none}
+@media(max-width:460px){aside{gap:2px}strong{font-size:21px}aside button{padding:8px}}
+.dark{color-scheme:dark;--card:#1d2225;--border:#373e42;--muted:#b6c0c2;--accent:#ff9069}
+.dark body{background:#111517;color:#eff3f1}
+.dark :is(header,.panel,.card,.outline,.search,select,details,dialog){background:var(--card);border-color:var(--border);color:inherit}
+.dark header{background:#171b1e}
+.dark :is(p,small,.count,nav,.tabs button,.card>button+button){color:var(--muted)}
+.dark input::placeholder{color:#a6b0b3}
+.dark :is(.map select,.mini){background:#272e32}
+.dark :is(button:hover,nav .active,.marked,.card .marked){color:var(--accent);background:#412b24}
+.dark .open:hover{background:transparent}
+.dark :is(.tabs .active,.primary,.video,aside button:last-child){background:#e8efec;color:#182021}
+.dark :is(.primary:hover,.video:hover){background:var(--accent)}
+.dark em{background:#462a22;color:#ffaf90}
+.dark em.stretch,.dark .done{background:#193b34;color:#95e8cf}
+.dark #viewport{background:radial-gradient(ellipse,#2d363a,#181e21)}
+.dark #figure,.dark .mini{stroke:#232a2e;fill:#aab5b7}
+.dark .hair{fill:#77898e}
+.dark .callout{fill:#dce4e3;stroke:#92a0a3}
+.dark .callout:is(.on,:hover,:focus){fill:var(--accent);stroke:var(--accent)}
+.dark dialog::backdrop{background:#000b}
+.dark .search:focus-within{border-color:var(--accent)}
+.theme:focus-visible{outline:2px solid #ff6536}
