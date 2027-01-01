@@ -2,7 +2,7 @@
 
 **Strength starts with understanding.**
 
-**[Open the live app](https://2694519cff788191a805ef9568ec85d9--3000--preview.chatgpt.site/)** · Private Cloud preview for the workspace owner · [Run locally](#run-locally)
+**[Open the live app](https://thejacobbennett.github.io/personal-fitness-app/)** · [Run locally](#run-locally)
 
 Formstead helps you learn what to train, how to use unfamiliar gym equipment, and how to fit strength, cardio, and recovery into your week. Pick a muscle on the interactive map to explore **115 exercises, stretches, and mobility drills** across **17 muscle regions**.
 
