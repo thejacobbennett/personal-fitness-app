@@ -51,11 +51,11 @@ function artwork(parts,back,female,isArm){
  const material=new T.MeshLambertMaterial({map:texture,side:T.DoubleSide})
  // Orthographic rim shading separates the arm from the same gray torso
  // throughout rotation, including when a muscle is selected.
- if(isArm)material.onBeforeCompile=shader=>{
+ material.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
     float facing = abs(normal.z);
-    outgoingLight *= .83 + .17 * facing;
-    outgoingLight = mix(outgoingLight, vec3(.98), 1.0-smoothstep(.13,.34,facing));
+    outgoingLight *= .76 + .24 * facing;
+    outgoingLight = mix(outgoingLight, vec3(.84), .35*(1.0-smoothstep(.02,.17,facing)));
     #include <opaque_fragment>
   `)
  }
@@ -125,6 +125,7 @@ async function hands(root,female,center,wrist){
  mesh.pick=()=>null
  root.add(mesh)
 }
+const bell=v=>Math.exp(-v*v)
 function section(profile,t,factor=1){
  let i=0
  while(i<profile.length-2&&profile[i+1][0]<t)i++
@@ -153,7 +154,7 @@ const maleProfile=[
 const femaleProfile=[
  [216,42,42,0],[288,61,67,0],[345,91,71,0],[394,106,62,0],
  [437,91,55,0],[510,80,46,0],[555,81,44,0],[608,81,67,0],
- [682,75,107,0],[725,69,99,0],[770,73,69,0],[840,78,51,0],
+ [682,75,103,0],[725,69,99,0],[770,73,69,0],[840,78,51,0],
  [920,70,39,0],[972,59,31,0],[1011,53,37,0],[1088,32,58,0],
  [1160,23,51,0],[1240,18,34,0],[1310,25,30,0],[1355,55,34,4],
  [1402,103,34,17],[1450,117,28,21]
@@ -161,7 +162,9 @@ const femaleProfile=[
 
 // A continuous jaw and scalp avoid the discontinuities in the two hair
 // silhouettes. Keep the face unmarked like the original muscle diagram.
-function addHead(root,center){
+function addHead(root,center,female){
+ const drop=female?0:32
+ center-=drop
  const skin=new T.MeshLambertMaterial({color:0xd9dcd8})
  const hair=new T.MeshLambertMaterial({color:0xa8afa9,side:T.DoubleSide})
  function surface(material,shape,key=null){
@@ -178,17 +181,17 @@ function addHead(root,center){
  }
  surface(skin,(x,y,z)=>{
   const jaw=T.MathUtils.smoothstep(-y,.16,1)
-  return [x*(65-13*jaw),144-90*y,10+z*(80-13*jaw)+jaw*35]
+  return [x*(65-13*jaw),144-90*y,7+z*(78-15*jaw)+jaw*31]
  })
  for(const sign of [-1,1])surface(skin,(x,y,z)=>[sign*62+x*8,159-17*y,3+z*12])
  surface(hair,(x,y,z)=>{
   const angle=Math.atan2(x,z)
-  const phi=Math.acos(T.MathUtils.clamp(y,-1,1))*(1.69-.67*Math.cos(angle))/Math.PI
-  return [71*Math.sin(phi)*Math.sin(angle),140-96*Math.cos(phi),6+87*Math.sin(phi)*Math.cos(angle)]
+  const phi=Math.acos(T.MathUtils.clamp(y,-1,1))*((female?1.69:1.49)-(female?.67:.47)*Math.cos(angle))/Math.PI
+  return [71*Math.sin(phi)*Math.sin(angle),140-96*Math.cos(phi),6+82*Math.sin(phi)*Math.cos(angle)]
  })
- surface(hair,(x,y,z)=>[x*37,66-y*35,-57+z*35])
+ if(female)surface(hair,(x,y,z)=>[x*37,66-y*35,-57+z*35])
  const neck=new T.MeshLambertMaterial({color:0xc7cac6})
- surface(neck,(x,y,z)=>[x*36,225-y*72,2+z*41],'neck')
+ surface(neck,(x,y,z)=>[x*(female?36:39),225-y*72,2+z*41],'neck')
  root.maps.push({mark(keys){neck.color.setHex(keys.includes('neck')?0xff5b32:0xc7cac6)}})
 }
 
@@ -242,7 +245,7 @@ async function figure(female){
  root.maps=[]
  const center=female?718:723,scale=female?.00130:.00148
  root.scale.setScalar(scale)
- if(female)addHead(root,center)
+ addHead(root,center,female)
  for(const isArm of [false,true]){
   const maps=art.map((parts,i)=>artwork(parts,i,female,isArm))
   root.maps.push(...maps)
@@ -251,7 +254,7 @@ async function figure(female){
   for(const [start,end,half] of pieces){
    const rings=[]
    for(let y=start;y<end;y++){
-    if(female&&!isArm&&y<238)continue
+    if(!isArm&&y<(female?238:260))continue
     const spans=maps.map(({rows})=>{
      const [l,r]=rows[y]
      return half<0?(l&&r?[l[0],r[1]]:null):rows[y][half]
@@ -263,7 +266,7 @@ async function figure(female){
    }
    if(!rings.length)continue
    if(isArm&&half===1)await hands(root,female,center,rings.at(-1).y)
-   const slices=female&&half<0?56:28
+   const slices=half<0?64:36
    maps.forEach((map,back)=>{
     const pos=[],uv=[],idx=[]
     rings.forEach(({y,spans},i)=>{
@@ -279,10 +282,25 @@ async function figure(female){
       left=W/2-width-fullness
       right=W/2+width+fullness
      }
+     if(!isArm&&half<0){
+      // Continuous trapezius slope from the cervical spine to the shoulder.
+      const start=female?238:260
+      const width=T.MathUtils.lerp(female?34:38,female?99:111,T.MathUtils.smoothstep(y,start+10,start+76))
+      const w=T.MathUtils.lerp(width,(right-left)/2,T.MathUtils.smoothstep(y,start+72,start+118))
+      left=W/2-w;right=W/2+w
+     }
      const leg=!isArm&&legShape(female,y)
      if(leg){
       left=T.MathUtils.lerp(left,W/2+(half===1?leg.inner:-leg.outer),leg.mix)
       right=T.MathUtils.lerp(right,W/2+(half===0?-leg.inner:leg.outer),leg.mix)
+     }
+     // Keep the heel under the ankle and widen gradually toward the forefoot.
+     const foot=!isArm&&half>=0?T.MathUtils.smoothstep(y,female?1295:1215,rings.at(-1).y):0
+     if(foot){
+      const axis=W/2+(half?1:-1)*((female?53:76)+foot*8)
+      const width=16+11*foot
+      left=T.MathUtils.lerp(left,axis-width,foot)
+      right=T.MathUtils.lerp(right,axis+width,foot)
      }
      const radius=(right-left)/2
      // Filter discontinuities between adjacent muscle paths.
@@ -296,7 +314,7 @@ async function figure(female){
        b=T.MathUtils.lerp(b,bounds[1],leg.mix)
       }
      }
-     const blend=T.MathUtils.smoothstep(y,split,728)
+     const blend=T.MathUtils.smoothstep(y,split,742)
      // The peaks of the pelvis and thigh ellipses occur at different
      // lateral positions. Normalize their blend to preserve profile depth.
      let profileScale=1
@@ -311,7 +329,7 @@ async function figure(female){
      }
      const profile=female?femaleProfile:maleProfile
      const envelope=section(profile,T.MathUtils.clamp(y,profile[0][0],profile.at(-1)[0]))
-     const neck=T.MathUtils.smoothstep(y,profile[0][0],profile[1][0])
+     const neck=T.MathUtils.smoothstep(y,female?252:273,female?325:348)
      const fraction=(y-rings[0].y)/(rings.at(-1).y-rings[0].y)
      const arm=isArm?section(armProfile,fraction,female?.90:.98):null
      const outline=arm&&section(armOutline,fraction,female?.90:1)
@@ -325,21 +343,66 @@ async function figure(female){
       arm.back=T.MathUtils.lerp(cap*52,arm.back,1-join)
      }
      const side=back?'back':'front'
-     const depth=arm?arm[side]:T.MathUtils.lerp(radius*1.04,envelope[side],neck)
-     const offset=arm?arm.offset:envelope.offset
+     const depth=arm?arm[side]:T.MathUtils.lerp(female?37:40,envelope[side],neck)
+     const offset=arm?arm.offset:0
      for(let j=0;j<=slices;j++){
       const t=Math.PI*j/slices,u=(1-Math.cos(t))/2
       const x=arm?W/2+(half?1:-1)*outline.offset+outline.front*(2*u-1):left+radius*2*u
       let thickness=Math.sin(t)*depth
       if(female&&!isArm&&half<0&&!back){
        // Add volume on either side of the sternum, preserving the back.
-       const height=(y-388)/54
+       const height=(y-388)/59
        const lateral=(Math.abs(x-W/2)-48)/43
-       thickness+=33*Math.sin(t)*Math.exp(-height*height-lateral*lateral)
+       thickness+=28*Math.sin(t)*Math.exp(-height*height-lateral*lateral)
       }
       if(!isArm&&half>=0&&blend<1){
        const pelvis=depth*Math.sqrt(Math.max(0,1-((x-W/2)/Math.max(1,Math.abs(half?right-W/2:left-W/2)))**2))
        thickness=T.MathUtils.lerp(pelvis,thickness,blend)*profileScale
+      }
+      // Shallow surface relief, mirrored across the midline. Taper at
+      // the seams so the two halves retain a shared contour and UV map.
+      const lateral=Math.abs(x-W/2)
+      const local=(2*u-1)*(half===0?-1:1)
+
+      let relief=0
+      if(arm){
+       relief=4*bell((fraction-.14)/.09)+
+        (back?5:6)*bell((fraction-(back?.32:.38))/.105)+
+        3*bell((fraction-.68)/.09)
+      }else if(half<0){
+       if(back){
+        // Scapular planes and paired spinal extensors.
+        relief=8*bell((lateral-63)/36)*bell((y-379)/64)+
+         5*bell((lateral-22)/16)*bell((y-512)/120)
+       }else{
+        if(!female)relief=13*bell((lateral-49)/39)*bell((y-380)/48)
+        const rectus=bell((lateral-26)/20)
+        for(const row of [454,502,548,603])relief+=3.5*rectus*bell((y-row)/25)
+       }
+       relief*=1-T.MathUtils.smoothstep(y,610,split)
+      }else{
+       const knee=female?1006:957
+       const calf=female?1113:1065
+       if(back){
+        relief=4*bell((lateral-55)/44)*bell((y-716)/60)+
+          6*bell((y-835)/83)*bell((local-.22)/.54)+
+          8*bell((y-calf-12)/52)*bell((local+.35)/.44)+
+          6*bell((y-calf+7)/46)*bell((local-.36)/.42)
+       }else{
+        relief=7*bell((y-knee+135)/85)*bell((local-.14)/.56)+
+         6*bell((y-knee+52)/35)*bell((local+.48)/.4)+
+         5*bell((y-knee)/22)*bell(local/.54)+
+         4*bell((y-calf)/77)*bell((local-.26)/.37)
+       }
+       relief*=T.MathUtils.smoothstep(y,split,split+22)
+      }
+      thickness+=relief*Math.sin(t)**2
+      // Carry the sacral and lower abdominal surfaces across the split
+      // without a sudden shift from a single peak to two thigh peaks.
+      if(!isArm&&y>575&&y<795){
+       const taper=bell((y-682)/54)
+       const ridge=back?6:4
+       thickness*=1-ridge*taper*bell(lateral/30)/depth
       }
       // The lateral groove curves from the deltoid toward the elbow.
       const groove=arm?Math.sin(Math.PI*T.MathUtils.smoothstep(fraction,.16,.42))*6:0
@@ -362,14 +425,15 @@ async function figure(female){
     geo.setIndex(idx);geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
     geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals()
     const mesh=new T.Mesh(geo,map.material)
-    mesh.pick=uv=>female&&!isArm&&uv.y>1-265/H?'neck':map.pick(uv);root.add(mesh)
+    mesh.userData.posterior=Boolean(back)
+    mesh.pick=uv=>!isArm&&uv.y>1-(female?265:287)/H?'neck':map.pick(uv);root.add(mesh)
    })
   }
  }
  return root
 }
-scene.add(new T.AmbientLight(0xffffff,2.46))
-const sun=new T.DirectionalLight(0xffffff,1.02)
+scene.add(new T.AmbientLight(0xffffff,1.86))
+const sun=new T.DirectionalLight(0xffffff,1.66)
 sun.position.set(-3,4,6);scene.add(sun)
 window.makeViewer=async function(v){
  if(!renderer)renderer=new T.WebGLRenderer({antialias:true,alpha:true})
@@ -415,7 +479,7 @@ window.makeViewer=async function(v){
   model.updateMatrixWorld(true);cam.updateMatrixWorld(true);ray.setFromCamera({x,y},cam)
   const hit=ray.intersectObjects(model.children,false)[0];if(!hit)return
   const key=hit.object.pick(hit.uv)
-  if(tap&&anatomy[key])tapRegion(key,hit.uv?(1-hit.uv.y)*H:250,hit.object.material===model.maps[1].material||hit.object.material===model.maps[3].material)
+  if(tap&&anatomy[key])tapRegion(key,hit.uv?(1-hit.uv.y)*H:250,Boolean(hit.object.userData.posterior))
   return key
  }
  function pick(x,y){

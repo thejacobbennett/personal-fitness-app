@@ -10,6 +10,19 @@ const assert=require('node:assert/strict')
   await p.selectOption('#sex',sex)
   await p.waitForSelector('.tag')
   for(const [side,keys] of [[0,'chest abs obliques deltoids biceps forearm quadriceps adductors tibialis neck'],[1,'triceps trapezius upper-back lower-back gluteal hamstring calves']]){
+   // Use a real ray intersection below the deltoid cap on each side.
+   const shoulder=await p.evaluate(side=>{
+    viewer.reset(side)
+    for(const y of [.46,.44,.48,.42,.50]){
+     for(const x of [.18,.20,.16,.22]){
+      if(viewer.regionAt(x,y)!=='deltoids')continue
+      selectPart('deltoids')
+      viewer.pick(x,y)
+      if(emphasis&&emphasis[0]!=='Side delts')return emphasis[0]
+     }
+    }
+   },side)
+   assert.equal(shoulder,side?'Rear delts':'Front delts',sex+' shoulder')
    const hits=await p.evaluate(({side,keys})=>{
     viewer.reset(side)
     const hits={}
