@@ -6,7 +6,7 @@
 
 Formstead helps you learn what to train, how to use unfamiliar gym equipment, and how to fit strength, cardio, and recovery into your week. Pick a muscle on the interactive map to explore **115 exercises, stretches, and mobility drills** across **17 muscle regions**.
 
-![Desktop in light mode with the chest selected on the 3D figure and matching exercises alongside it](docs/screenshots/desktop-light.png)
+![Desktop in light mode with the chest selected on the 3D figure and matching exercises alongside it](https://raw.githubusercontent.com/thejacobbennett/personal-fitness-app/main/docs/screenshots/desktop-light.png)
 
 ## Explore a muscle
 
@@ -14,13 +14,13 @@ Tap a muscle once to see what it does and which exercises train it. Tap it again
 
 Use the labeled diagram to learn muscle names, or rotate the 3D figure to see where they sit. Switch between male and female figures in either view. Filter results by equipment or choose Strength, Stretches, or Mobility.
 
-![Desktop in dark mode with the upper back highlighted on the labeled diagram and related exercises](docs/screenshots/desktop-dark.png)
+![Desktop in dark mode with the upper back highlighted on the labeled diagram and related exercises](https://raw.githubusercontent.com/thejacobbennett/personal-fitness-app/main/docs/screenshots/desktop-dark.png)
 
 ## Use it at the gym
 
 | 3D view · Light mode | Diagram · Dark mode |
 | --- | --- |
-| ![Mobile 3D figure with abdominals highlighted](docs/screenshots/mobile-light.png) | ![Mobile rear diagram showing the upper back and surrounding muscles](docs/screenshots/mobile-dark.png) |
+| ![Mobile 3D figure with abdominals highlighted](https://raw.githubusercontent.com/thejacobbennett/personal-fitness-app/main/docs/screenshots/mobile-light.png) | ![Mobile rear diagram showing the upper back and surrounding muscles](https://raw.githubusercontent.com/thejacobbennett/personal-fitness-app/main/docs/screenshots/mobile-dark.png) |
 
 Drag sideways to rotate the 3D figure or vertically to reposition it. Pinch to zoom and drag two fingers to pan. Use **Reset** to return to the starting view. The moon or sun button switches themes.
 
@@ -32,7 +32,7 @@ In **My plan**, choose your age range, training comfort, and goal to generate a 
 
 | Machine setup and form · Light mode | Weekly plan · Dark mode |
 | --- | --- |
-| ![Mobile chest press guide with start and finish photos](docs/screenshots/exercise-light.png) | ![Mobile weekly plan with a full-body session and easy cardio](docs/screenshots/plan-dark.png) |
+| ![Mobile chest press guide with start and finish photos](https://raw.githubusercontent.com/thejacobbennett/personal-fitness-app/main/docs/screenshots/exercise-light.png) | ![Mobile weekly plan with a full-body session and easy cardio](https://raw.githubusercontent.com/thejacobbennett/personal-fitness-app/main/docs/screenshots/plan-dark.png) |
 
 Your profile, theme, bookmarks, and completion history stay in the current browser. Clearing site data removes them.
 
